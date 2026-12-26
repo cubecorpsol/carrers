@@ -143,9 +143,9 @@ export function Portrait({ who: Who, bg = '#fdb913' }) {
 
 export function Team() {
   return (
-    <svg className="team" viewBox="0 62 760 512" role="img" aria-label="Illustration of a man and a woman in civil engineering helmets, a woman manager and a woman IT professional in front of a sand plant">
-      <path d="M0 70 h470 l145 235 l-145 235 h-470 z" fill="#fff3c4" />
-      <path d="M470 70 h120 l145 235 l-145 235 h-120 l145 -235 z" fill="#fdb913" />
+    <svg className="team" viewBox="0 62 760 520" role="img" aria-label="Illustration of a man and a woman in civil engineering helmets, a woman manager and a woman IT professional in front of a sand plant">
+      <path d="M0 62 h760 v480 h-760 z" fill="#fff3c4" />
+      <path d="M484 62 h134 l142 240 l-142 240 h-134 l142 -240 z" fill="#fdb913" />
       {/* plant: silo, sheds, conveyor and stockpiles */}
       <g fill="#dccb8c">
         <path d="M70 330 h74 v210 h-74 z M64 318 l43 -30 l43 30 v12 h-86 z" />
@@ -154,9 +154,9 @@ export function Team() {
       <path d="M150 340 L430 210" stroke="#cbb66b" strokeWidth="15" /><path d="M150 340 L430 210" stroke="#fff3c4" strokeWidth="3" strokeDasharray="10 12" />
       <path d="M220 312 v228 M330 262 v278 M400 226 v314" stroke="#cbb66b" strokeWidth="7" />
       <path d="M330 540 q70 -170 108 -326 q50 170 122 326 z" fill="#c4b173" opacity=".55" />
-      <path d="M0 540 h760 v16 h-760 z" fill="#231f20" />
-      {[[130, CivilMan], [292, CivilWoman], [458, Manager], [612, Developer]].map(([x, Who], i) => (
-        <g key={x} transform={`translate(${x} ${i % 2 ? 556 : 562})`}><ellipse cx="0" cy="0" rx="76" ry="8" fill="#231f20" opacity=".25" /><Who /></g>
+      <path d="M0 540 h760 v42 h-760 z" fill="#e6d79f" /><path d="M0 538 h760 v4 h-760 z" fill="#c4b173" />
+      {[[128, CivilMan], [296, CivilWoman], [464, Manager], [632, Developer]].map(([x, Who]) => (
+        <g key={x} transform={`translate(${x} 562)`}><ellipse cx="0" cy="0" rx="72" ry="7" fill="#231f20" opacity=".2" /><Who /></g>
       ))}
     </svg>
   )

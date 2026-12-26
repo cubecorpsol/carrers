@@ -1,6 +1,6 @@
 // All company text lives here, so HR can change it without touching the layout.
 // Company facts: www.kipipl.com (home, about and blog pages), read December 2026.
-import farmhouse from './images/farmhouse.jpg'
+import plant from './images/plant.webp'
 
 export const FIGURES = [
   ['1990', 'Year the business began', 'calendar'],
@@ -44,7 +44,7 @@ export const FIRST_OPENING = {
   basic: ["A bachelor's or master's degree in any stream", 'Interest in site work and a willingness to learn', 'Basic computer skills'],
   preferred: ['A project or internship in civil, mining, manufacturing or construction'],
 }
-export { farmhouse }
+export { plant }
 
 // The hiring steps shown under "How the programme works".
 export const HIRING = [

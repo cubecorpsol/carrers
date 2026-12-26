@@ -3,7 +3,7 @@ import Steps from './components/Steps.jsx'
 import RegisterForm from './RegisterForm.jsx'
 import { CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
 import { DrawingScene, GrowScene, Icon, PlantScene } from './art/Scenes.jsx'
-import { FIGURES, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
+import { FIGURES, HIRING, ABOUT, WHY, GET_JOB, plant } from './content.js'
 
 const SCENES = [PlantScene, DrawingScene, GrowScene]
 const WHO = [
@@ -16,9 +16,9 @@ export default function Home({ data, choice }) {
   return (
     <>
       <section className="hero" id="home">
-        <img src={farmhouse} alt="Grey Matter, the Kannan Infra concept farmhouse, lit up at night around its pool" />
+        <img src={plant} alt="Aerial view of the Kannan crushing plant, with green buildings, conveyors, stockpiles and trucks" />
         <svg className="arcs" viewBox="0 0 1440 800" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-          <path d="M560 820 Q1010 740 1460 470" fill="none" stroke="#fdb913" strokeWidth="3" /><path d="M640 820 Q1080 700 1460 600" fill="none" stroke="#ffe2a0" strokeWidth="1.500" opacity=".7" />
+          <path d="M588 820 Q1030 752 1460 512" fill="none" stroke="#fdb913" strokeWidth="3" /><path d="M690 820 Q1100 726 1460 640" fill="none" stroke="#ffe2a0" strokeWidth="1.500" opacity=".7" />
         </svg>
         <div className="wrap hero-grid">
           <div>
@@ -27,14 +27,14 @@ export default function Home({ data, choice }) {
             <p className="hero-lead">Graduate Engineering Trainees. <strong>Build your career with us.</strong></p>
             <div className="actions"><a className="button big" href="#register">Apply for the GETs programme</a><a className="text-link" href="#about">Discover the programme</a></div>
           </div>
-          <div className="quote"><svg className="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="none" stroke="#fdb913" strokeWidth="2" strokeDasharray="0.1 9.67" strokeLinecap="round" /></svg><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
+          <div className="quote"><svg className="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="none" stroke="#fdb913" strokeWidth="3.6" strokeDasharray="0.1 9.374" strokeLinecap="round" /></svg><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
         </div>
       </section>
       <div className="stripe" aria-hidden="true" />
 
       <section className="band light" id="about">
         <div className="wrap about">
-          <div className="team-box"><Team /><p className="chip one">Real-world exposure</p><p className="chip two">Core engineering</p><p className="chip three">Learn and grow</p></div>
+          <div className="team-box"><Team /><ul><li>Real-world exposure</li><li>Core engineering</li><li>Learn and grow</li></ul></div>
           <div>
             <Label>About the initiative</Label>
             <h2 className="calm">Building talent with Kannan Infra Group through <span className="gold">real work.</span></h2>

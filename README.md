@@ -58,7 +58,7 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 
 ## Start page pictures and drawings
 
-- The photo behind the title is `src/images/farmhouse.jpg`. To use another one, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Its description is in `src/Home.jsx`.
+- The photo behind the title is `src/images/plant.webp`. To use another one, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Its description is in `src/Home.jsx`.
 - The four people are drawn in code in `src/art/People.jsx`, and the card pictures and icons in `src/art/Scenes.jsx`, so they stay sharp at every size.
 
 ## Page size
