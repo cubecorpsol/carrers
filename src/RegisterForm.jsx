@@ -255,7 +255,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   }
 
   return (
-    <form className="glass form" onSubmit={submit} onKeyDown={(e) => moveOnEnter(e, Boolean(file))} noValidate aria-labelledby="form-title">
+    <form className="glass form" aria-busy={sending || undefined} onSubmit={submit} onKeyDown={(e) => moveOnEnter(e, Boolean(file))} noValidate aria-labelledby="form-title">
       <div className="form-title">
         <h3 id="form-title">Application: {job ? job.title : 'GETs programme'}</h3>
         {job ? <button type="button" className="text-link" onClick={() => set('jobId', '')}>Apply without choosing a job</button> : jobs.length > 0 && <a className="text-link" href="#jobs">Choose a job</a>}
@@ -367,7 +367,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
 
       <div className="trap" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /></label></div>
       <p className="message" role="alert">{message}</p>
-      <button className="button submit" disabled={sending || reading === 'busy'}>{sending ? 'Submitting, please wait' : 'Submit application'}</button>
+      <button className="button submit" aria-busy={reading === 'busy' || undefined} disabled={sending || reading === 'busy'}>{sending ? 'Submitting, please wait' : 'Submit application'}</button>
       <p className="hint saved">Your answers stay in this tab until you submit or close it.</p>
     </form>
   )
