@@ -61,10 +61,6 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 - The photo behind the title is `src/images/plant.webp`. To use another one, replace that file with a landscape photo at least 1600 pixels wide and keep the name. Its description is in `src/Home.jsx`.
 - The four people are drawn in code in `src/art/People.jsx`, and the card pictures and icons in `src/art/Scenes.jsx`, so they stay sharp at every size.
 
-## Mouse cursors
-
-The Kannan cursor set is drawn by `tools/build_cursors.py`, which writes `src/cursors.css`. It is used only with a mouse or touchpad. Crosshair, resize and move are ready as classes such as `cursor-move`.
-
 ## Page size
 
 Large screens show the whole site bigger, up to 140% on screens 1820 pixels or wider. Change the `--zoom` values at the top of `src/styles.css`.

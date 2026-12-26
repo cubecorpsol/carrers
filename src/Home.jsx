@@ -27,7 +27,6 @@ export default function Home({ data, choice }) {
             <p className="hero-lead">Graduate Engineering Trainees. <strong>Build your career with us.</strong></p>
             <div className="actions"><a className="button big" href="#register">Apply for the GETs programme</a><a className="text-link" href="#about">Discover the programme</a></div>
           </div>
-          <div className="quote"><svg className="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="none" stroke="#fdb913" strokeWidth="3.6" strokeDasharray="0.1 9.374" strokeLinecap="round" /></svg><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
         </div>
       </section>
       <div className="stripe" aria-hidden="true" />

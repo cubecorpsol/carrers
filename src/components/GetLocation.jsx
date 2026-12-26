@@ -48,7 +48,7 @@ export default function GetLocation({ place, check, pin, askPin, away, error, on
   return (
     <>
       <div className="locate">
-        <button type="button" className="button" onClick={find} aria-busy={Boolean(busy)} disabled={Boolean(busy)}>
+        <button type="button" className="button" onClick={find} disabled={Boolean(busy)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500a2.500 2.500 0 1 1 0-5 2.500 2.500 0 0 1 0 5z" fill="currentColor" /></svg>
           {busy || note || (place ? 'Get location again' : 'Get location')}
         </button>
