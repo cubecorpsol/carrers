@@ -1,0 +1,541 @@
+/**
+ * KIPI Careers - candidate registration backend.
+ * 1. Run setup() once. It creates the private resume folder and the spreadsheet.
+ * 2. Deploy as a web app: Execute as "Me", access "Anyone".
+ */
+
+const CONFIG = {
+  MAX_FILE_BYTES: 5 * 1024 * 1024,
+  MIN_FILE_BYTES: 1024,
+  MIN_AGE: 18,
+  MAX_EDUCATION: 10,
+  MAX_EXPERIENCE: 10,
+  MAX_PURPOSE: 50, // characters
+  MAX_LOOKUPS_PER_DAY: 900, // Google allows about 1,000 address lookups a day on a free account
+  MAX_PER_DAY: 500, // safety limit against spam floods
+  TIMEZONE: 'Asia/Kolkata',
+};
+
+const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
+const QUALIFICATIONS = ['10th / SSLC', '12th / HSC', 'ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other'];
+const NEEDS_DEGREE = ['ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate'];
+const YES_NO = ['Yes', 'No'];
+const LOCATION_CHECKS = ['Matched', 'Different', 'PIN code matched', 'Not checked'];
+const CANDIDATE_TYPES = ['Fresher', 'Experienced'];
+const JOIN_BY = ['Immediately', 'Within 15 days', 'Within 1 month', 'Within 3 months', 'After I graduate'];
+const STATES = ['Tamil Nadu', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
+const DEPARTMENTS = ['Civil Engineering', 'Mechanical Engineering', 'ECE', 'EEE', 'Computer Science', 'Information Technology', 'Biomedical Engineering', 'Other Departments'];
+const NAME = /^(?=.*\p{L})[\p{L}\p{M} .'’-]+$/u;
+const MIME = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+const CANDIDATE_HEADERS = [
+  'Candidate ID', 'Application Status', 'Job ID', 'Job Title', 'Department', 'Mobile Number', 'Email Address',
+  'First Name', 'Last Name', "Father's Name", 'Date of Birth', 'Gender', 'Current City', 'Street', 'Area / Locality', 'Town', 'State', 'PIN Code',
+  'Willing to Relocate', 'Can Work On Site', 'Can Join', 'Highest Qualification', 'Degree', 'Specialization', 'Current Student', 'Graduation Year',
+  'Fresher / Experienced', 'Experience (Years)', 'Introduction', 'Skills', 'Statement of Purpose', 'Resume File ID', 'Resume Link', 'Registration Date', 'Consent Given',
+  'Location Check',
+];
+const EXPERIENCE_HEADERS = ['Candidate ID', 'Company', 'Job Title', 'From Year', 'To Year', 'Work Done'];
+const JOB_HEADERS = [
+  'Job ID', 'Status', 'Title', 'Department', 'Location', 'Job Type', 'Openings', 'Experience', 'Posted Date', 'Last Date',
+  'Description', 'Responsibilities', 'Basic Qualifications', 'Preferred Qualifications',
+];
+const EDUCATION_HEADERS = ['Candidate ID', 'Institution Name', 'Qualification', 'Specialization', 'From Year', 'To Year', 'Percentage / CGPA'];
+
+/* ---------- one-time setup ---------- */
+
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('SHEET_ID')) {
+    logLinks_(SpreadsheetApp.openById(props.getProperty('SHEET_ID')), DriveApp.getFolderById(props.getProperty('FOLDER_ID')));
+    return;
+  }
+  const folder = DriveApp.createFolder('KIPI Careers - Resumes (Private)');
+  const ss = SpreadsheetApp.create('KIPI Careers - Candidates');
+  const candidates = ss.getSheets()[0].setName('Candidates');
+  const education = ss.insertSheet('Education');
+  const experience = ss.insertSheet('Experience');
+  const jobs = ss.insertSheet('Jobs');
+  [[candidates, CANDIDATE_HEADERS], [education, EDUCATION_HEADERS], [experience, EXPERIENCE_HEADERS], [jobs, JOB_HEADERS]].forEach(function (pair) {
+    fitColumns_(pair[0], pair[1].length); // a new sheet has only 26 columns
+    pair[0].getRange(1, 1, 1, pair[1].length).setValues([pair[1]]).setFontWeight('bold').setBackground('#fdb913');
+    pair[0].setFrozenRows(1);
+    pair[0].getRange(1, 1, pair[0].getMaxRows(), pair[1].length).createFilter();
+  });
+  // The first opening. Only rows with Status "Open" appear on the website.
+  write_(jobs, [[
+    'GET-001', 'Open', 'Graduate Engineering Trainee (GET)', '', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
+    'Learn how a working quarry, sand plant, concrete plant and block line run, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
+    ['Help run and check plant equipment each day', 'Test sand, concrete and blocks for quality', 'Measure, record and report work on site', 'Follow site safety rules and report hazards'].join('\n'),
+    ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'].join('\n'),
+    'A project or internship in a plant, workshop or site',
+  ]]);
+  props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
+  logLinks_(ss, folder);
+}
+
+/** Run setup() again at any time to see these links. */
+function logLinks_(ss, folder) {
+  console.log('Spreadsheet: ' + ss.getUrl());
+  // Opens only for people the spreadsheet is shared with. Each click downloads the newest data.
+  console.log('Download as Excel: https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx');
+  console.log('Resume folder: ' + folder.getUrl());
+}
+
+/* ---------- web app ---------- */
+
+function doGet() {
+  try {
+    return json_({ ok: true, jobs: openJobs_() });
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : err);
+    return json_({ ok: false, code: 'SERVER' });
+  }
+}
+
+function doPost(e) {
+  try {
+    const raw = e && e.postData && e.postData.contents;
+    if (!raw || raw.length > CONFIG.MAX_FILE_BYTES * 1.4 + 100000) return json_({ ok: false, code: 'BAD_REQUEST' });
+    let body;
+    try { body = JSON.parse(raw); } catch (err) { return json_({ ok: false, code: 'BAD_REQUEST' }); }
+    if (!body || typeof body !== 'object') return json_({ ok: false, code: 'BAD_REQUEST' });
+    return json_(body.action === 'locate' ? locate_(body) : register_(body));
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : err);
+    return json_({ ok: false, code: 'SERVER' });
+  }
+}
+
+/** Turns a position into an address with Google Maps. Nothing is written to the spreadsheet. */
+function locate_(body) {
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, code: 'BAD_REQUEST' };
+  const cache = CacheService.getScriptCache();
+  const key = 'loc2_' + lat.toFixed(4) + '_' + lng.toFixed(4);
+  const earlier = cache.get(key);
+  if (earlier) return JSON.parse(earlier);
+
+  const allowed = withLock_(function () {
+    const props = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+    const used = props.getProperty('LOOKUP_DAY') === today ? Number(props.getProperty('LOOKUP_COUNT')) : 0;
+    if (used >= CONFIG.MAX_LOOKUPS_PER_DAY) return false;
+    props.setProperties({ LOOKUP_DAY: today, LOOKUP_COUNT: String(used + 1) });
+    return true;
+  });
+  if (!allowed) return { ok: false, code: 'BUSY' };
+
+  const found = Maps.newGeocoder().setRegion('in').setLanguage('en').reverseGeocode(lat, lng);
+  const results = (found && found.results) || [];
+  if (!results.length) return { ok: false, code: 'NOT_FOUND' };
+  // The first result is the most exact. Later ones fill in parts that it leaves out.
+  const part = function (types) {
+    for (let t = 0; t < types.length; t++) {
+      for (let i = 0; i < results.length; i++) {
+        const hit = (results[i].address_components || []).filter(function (c) { return c.types.indexOf(types[t]) >= 0; })[0];
+        if (hit) return hit.long_name;
+      }
+    }
+    return '';
+  };
+  const first = results[0].address_components || [];
+  const street = ['premise', 'street_number', 'route'].map(function (t) {
+    const hit = first.filter(function (c) { return c.types.indexOf(t) >= 0; })[0];
+    return hit ? hit.long_name : '';
+  }).filter(String).join(', ');
+  const state = part(['administrative_area_level_1']);
+  const pin = part(['postal_code']).replace(/\s/g, '');
+  // Every name for this place (village, town, taluk, district), used to compare with the typed address.
+  const names = [];
+  results.forEach(function (r) {
+    (r.address_components || []).forEach(function (c) {
+      const isPlace = c.types.some(function (t) { return /^(locality|sublocality|sublocality_level_[1-3]|neighborhood|postal_town|administrative_area_level_[2-5])$/.test(t); });
+      if (isPlace && names.indexOf(c.long_name) < 0 && names.length < 25) names.push(c.long_name);
+    });
+  });
+  const out = {
+    ok: true,
+    names: names,
+    text: results[0].formatted_address || '',
+    address: {
+      currentCity: part(['administrative_area_level_3', 'locality', 'administrative_area_level_2']),
+      street: street,
+      area: part(['sublocality_level_1', 'sublocality', 'neighborhood', 'sublocality_level_2']),
+      town: part(['locality', 'administrative_area_level_3']),
+      state: STATES.indexOf(state) >= 0 ? state : '',
+      pin: /^[1-9]\d{5}$/.test(pin) ? pin : '',
+    },
+  };
+  cache.put(key, JSON.stringify(out), 21600);
+  return out;
+}
+
+/** Jobs with Status "Open" whose last date has not passed. */
+function openJobs_() {
+  const sheet = SpreadsheetApp.openById(prop_('SHEET_ID')).getSheetByName('Jobs');
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  const text = function (v) {
+    return v && typeof v.getTime === 'function' ? Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd') : String(v).trim();
+  };
+  const lines = function (v) { return v.split('\n').map(function (l) { return l.trim(); }).filter(String); };
+  return sheet.getRange(2, 1, last - 1, JOB_HEADERS.length).getValues().map(function (row) {
+    const c = row.map(text);
+    return {
+      id: c[0], status: c[1], title: c[2], department: c[3], location: c[4], type: c[5], openings: c[6], experience: c[7], posted: c[8], lastDate: c[9],
+      description: c[10], responsibilities: lines(c[11]), basic: lines(c[12]), preferred: lines(c[13]),
+    };
+  }).filter(function (j) {
+    return /^[A-Za-z0-9-]+$/.test(j.id) && j.title && j.status.toLowerCase() === 'open' && (!j.lastDate || j.lastDate >= today);
+  });
+}
+
+function register_(body) {
+  if (body.website) return { ok: false, code: 'BAD_REQUEST' }; // hidden field: only bots fill it
+  const submissionId = String(body.submissionId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(submissionId)) return { ok: false, code: 'BAD_REQUEST' };
+
+  const checked = validate_(body);
+  if (Object.keys(checked.errors).length) return { ok: false, code: 'VALIDATION', fields: checked.errors };
+
+  // A retry after a dropped connection gets the original ID back, not a second record.
+  const cache = CacheService.getScriptCache();
+  const key = 'sub_' + submissionId;
+  const earlier = cache.get(key);
+  if (earlier === 'PENDING') return { ok: false, code: 'IN_PROGRESS' };
+  if (earlier) return { ok: true, candidateId: earlier };
+
+  const data = checked.data;
+  if (data.jobId) {
+    const job = openJobs_().filter(function (j) { return j.id === data.jobId; })[0];
+    if (!job) return { ok: false, code: 'JOB_CLOSED' };
+    data.jobTitle = job.title;
+  }
+
+  if (!captchaOk_(body.captchaToken)) return { ok: false, code: 'CAPTCHA' };
+
+  const candidateId = withLock_(function () { return reserveId_(cache, key, checked.data); });
+  if (candidateId === 'DUPLICATE') return duplicate_(checked.data);
+  if (candidateId === 'PENDING') return { ok: false, code: 'IN_PROGRESS' };
+  if (!candidateId) return { ok: false, code: 'BUSY' };
+
+  let file = null;
+  try {
+    const d = checked.data;
+    const folder = DriveApp.getFolderById(prop_('FOLDER_ID'));
+    const fileName = candidateId + '_' + ((d.firstName + '_' + d.lastName).replace(/[^A-Za-z0-9]+/g, '_') || 'resume') + '.' + checked.ext;
+    file = folder.createFile(Utilities.newBlob(checked.bytes, MIME[checked.ext], fileName));
+    const saved = withLock_(function () { return save_(candidateId, d, file); });
+    if (!saved) {
+      file.setTrashed(true);
+      cache.remove(key);
+      return duplicate_(d);
+    }
+  } catch (err) {
+    if (file) file.setTrashed(true);
+    cache.remove(key);
+    throw err;
+  }
+  cache.put(key, candidateId, 21600);
+  return { ok: true, candidateId: candidateId };
+}
+
+function reserveId_(cache, key, d) {
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const match = findDuplicate_(SpreadsheetApp.openById(prop_('SHEET_ID')).getSheetByName('Candidates'), d);
+  if (match.mobile || match.email) return 'DUPLICATE';
+  const props = PropertiesService.getScriptProperties();
+  const now = new Date();
+  const today = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  const used = props.getProperty('DAY') === today ? Number(props.getProperty('DAY_COUNT')) : 0;
+  if (used >= CONFIG.MAX_PER_DAY) return null;
+  const next = Number(props.getProperty('LAST_NUMBER') || 0) + 1;
+  props.setProperties({ DAY: today, DAY_COUNT: String(used + 1), LAST_NUMBER: String(next) });
+  cache.put(key, 'PENDING', 300);
+  return 'KIPI-' + today.slice(0, 4) + '-' + ('00000' + next).slice(-Math.max(5, String(next).length));
+}
+
+/** Returns false when the same mobile or email was saved while this resume was uploading. */
+function save_(candidateId, d, file) {
+  const ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  const candidates = ss.getSheetByName('Candidates');
+  const education = ss.getSheetByName('Education');
+  const experience = ss.getSheetByName('Experience');
+  const now = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+  const match = findDuplicate_(candidates, d);
+  if (match.mobile || match.email) return false;
+  addNewColumn_(candidates);
+
+  const eduStart = write_(education, d.education.map(function (r) {
+    return [candidateId, r.institution, r.qualification, r.specialization, r.fromYear, r.toYear, r.score + (r.scoreType === 'CGPA' ? ' CGPA' : '%')];
+  }));
+  let expStart = 0;
+  try {
+    if (d.experience.length) {
+      expStart = write_(experience, d.experience.map(function (x) {
+        return [candidateId, x.company, x.role, x.fromYear, x.current ? 'Present' : x.toYear, x.work];
+      }));
+    }
+    write_(candidates, [[
+      candidateId, 'New', d.jobId, d.jobTitle || 'General registration', d.department === 'Other Departments' ? 'Other: ' + d.otherDepartment : d.department, d.mobile, d.email,
+      d.firstName, d.lastName, d.fatherName, d.dob, d.gender, d.currentCity, d.street, d.area, d.town, d.state, d.pin,
+      d.relocate, d.siteWork, d.joinBy, d.highestQualification, d.education[0].qualification, d.education[0].specialization, d.isStudent, d.gradYear,
+      d.candidateType, d.experienceYears, d.introduction, d.skills, d.purpose, file.getId(), file.getUrl(), now, 'Yes, ' + now,
+      d.locationCheck,
+    ]]);
+    SpreadsheetApp.flush();
+  } catch (err) {
+    education.deleteRows(eduStart, d.education.length);
+    if (expStart) experience.deleteRows(expStart, d.experience.length);
+    throw err;
+  }
+  return true;
+}
+
+function fitColumns_(sheet, count) {
+  const missing = count - sheet.getMaxColumns();
+  if (missing > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missing);
+}
+
+/** Sheets made before "Location Check" was added get its heading with the next application. */
+function addNewColumn_(sheet) {
+  fitColumns_(sheet, CANDIDATE_HEADERS.length);
+  const cell = sheet.getRange(1, CANDIDATE_HEADERS.length, 1, 1);
+  if (!cell.getValues()[0][0]) cell.setValues([['Location Check']]).setFontWeight('bold').setBackground('#fdb913');
+}
+
+function write_(sheet, rows) {
+  const start = sheet.getLastRow() + 1;
+  const missing = start + rows.length - 1 - sheet.getMaxRows();
+  if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing);
+  sheet.getRange(start, 1, rows.length, rows[0].length)
+    .setNumberFormat('@')
+    .setValues(rows.map(function (r) { return r.map(safeCell_); }));
+  return start;
+}
+
+/** Stops text such as =IMPORTXML(...) from running as a formula in Sheets or Excel. */
+function safeCell_(v) {
+  const s = String(v === undefined || v === null ? '' : v);
+  return /^\s*[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+/** One registration per mobile number and per email address. */
+function findDuplicate_(sheet, d) {
+  const found = { mobile: false, email: false };
+  const last = sheet.getLastRow();
+  if (last < 2) return found;
+  sheet.getRange(2, 6, last - 1, 2).getValues().forEach(function (row) {
+    if (String(row[0]) === d.mobile) found.mobile = true;
+    if (String(row[1]).toLowerCase() === d.email) found.email = true;
+  });
+  return found;
+}
+
+function duplicate_(d) {
+  const match = findDuplicate_(SpreadsheetApp.openById(prop_('SHEET_ID')).getSheetByName('Candidates'), d);
+  const fields = {};
+  if (match.mobile) fields.mobile = 'This mobile number is already registered.';
+  if (match.email) fields.email = 'This email address is already registered.';
+  return { ok: false, code: 'DUPLICATE', fields: fields };
+}
+
+/* ---------- validation (the browser checks too, but only this one can be trusted) ---------- */
+
+function validate_(b) {
+  const errors = {};
+  const d = {};
+  const text = function (name, max, required, src, key) {
+    const v = String((src || b)[name] === undefined || (src || b)[name] === null ? '' : (src || b)[name]).trim();
+    if (required && !v) errors[key || name] = 'This field is required.';
+    else if (v.length > max) errors[key || name] = 'Use ' + max + ' characters or fewer.';
+    return v;
+  };
+  const oneOf = function (name, list) {
+    const v = String(b[name] || '');
+    if (list.indexOf(v) < 0) errors[name] = 'Choose an option.';
+    return v;
+  };
+
+  ['firstName', 'lastName', 'fatherName'].forEach(function (n) {
+    d[n] = text(n, 80, true);
+    if (!errors[n] && !NAME.test(d[n])) errors[n] = 'Use letters only.';
+  });
+  d.dob = text('dob', 10, true);
+  if (!errors.dob) {
+    const age = age_(d.dob);
+    if (age === null || age > 100) errors.dob = 'Enter a valid date of birth.';
+    else if (age < CONFIG.MIN_AGE) errors.dob = 'You must be at least ' + CONFIG.MIN_AGE + ' years old.';
+  }
+  d.gender = oneOf('gender', GENDERS);
+  d.mobile = text('mobile', 20, true).replace(/[\s-]/g, '').replace(/^(\+91|0)(?=\d{10}$)/, '');
+  if (!errors.mobile && (!/^[6-9]\d{9}$/.test(d.mobile) || /^(\d)\1{9}$/.test(d.mobile))) errors.mobile = 'Enter a 10-digit Indian mobile number.';
+  d.email = text('email', 120, true).toLowerCase();
+  if (!errors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) errors.email = 'Enter a valid email address.';
+  d.street = text('street', 200, true);
+  ['currentCity', 'area', 'town'].forEach(function (n) {
+    d[n] = text(n, 80, true);
+    if (!errors[n] && !/\p{L}{2}/u.test(d[n])) errors[n] = 'Enter a place name.';
+  });
+  d.state = oneOf('state', STATES);
+  d.pin = text('pin', 6, true);
+  if (!errors.pin && !/^[1-9]\d{5}$/.test(d.pin)) errors.pin = 'Enter a 6-digit PIN code.';
+  // Reported by the browser: a help for HR, not proof of where the person was.
+  d.locationCheck = LOCATION_CHECKS.indexOf(b.locationCheck) >= 0 ? b.locationCheck : 'Not checked';
+  d.relocate = oneOf('relocate', YES_NO);
+
+  d.introduction = text('introduction', 1000, true);
+  if (!errors.introduction && d.introduction.length < 30) errors.introduction = 'Write at least 30 characters.';
+  d.skills = text('skills', 500, true);
+  d.purpose = text('purpose', CONFIG.MAX_PURPOSE, true);
+  d.candidateType = oneOf('candidateType', CANDIDATE_TYPES);
+  d.experienceYears = '0';
+  d.experience = [];
+  if (d.candidateType === 'Experienced') {
+    d.experienceYears = text('experienceYears', 4, true);
+    if (!errors.experienceYears && !(/^\d{1,2}(\.\d)?$/.test(d.experienceYears) && Number(d.experienceYears) > 0 && Number(d.experienceYears) <= 60)) {
+      errors.experienceYears = 'Enter years as a number, such as 2 or 2.5.';
+    }
+    const jobs = Array.isArray(b.experience) ? b.experience : [];
+    if (!jobs.length || jobs.length > CONFIG.MAX_EXPERIENCE) errors.experience = 'Add between 1 and ' + CONFIG.MAX_EXPERIENCE + ' jobs.';
+    const thisYear = new Date().getFullYear();
+    d.experience = jobs.slice(0, CONFIG.MAX_EXPERIENCE).map(function (item, i) {
+      const x = item && typeof item === 'object' ? item : {};
+      const k = function (n) { return 'experience.' + i + '.' + n; };
+      const current = x.current === true;
+      const out = {
+        company: text('company', 160, true, x, k('company')),
+        role: text('role', 120, true, x, k('role')),
+        fromYear: text('fromYear', 4, true, x, k('fromYear')),
+        toYear: current ? '' : text('toYear', 4, true, x, k('toYear')),
+        work: text('work', 500, false, x, k('work')),
+        current: current,
+      };
+      ['fromYear', 'toYear'].forEach(function (y) {
+        if (y === 'toYear' && current) return;
+        if (!errors[k(y)] && !(/^\d{4}$/.test(out[y]) && out[y] >= 1950 && out[y] <= thisYear)) errors[k(y)] = 'Enter a valid year.';
+      });
+      if (!current && !errors[k('fromYear')] && !errors[k('toYear')] && Number(out.toYear) < Number(out.fromYear)) errors[k('toYear')] = 'Must be the same as or after From year.';
+      return out;
+    });
+  }
+
+  d.highestQualification = oneOf('highestQualification', QUALIFICATIONS);
+  d.isStudent = oneOf('isStudent', YES_NO);
+  d.gradYear = '';
+  if (d.isStudent === 'Yes') {
+    d.gradYear = text('gradYear', 4, true);
+    const thisYear = new Date().getFullYear();
+    if (!errors.gradYear && !(/^\d{4}$/.test(d.gradYear) && d.gradYear >= thisYear && d.gradYear <= thisYear + 6)) errors.gradYear = 'Choose a year.';
+  }
+
+  d.jobId = text('jobId', 40, false);
+  d.department = oneOf('department', DEPARTMENTS);
+  d.otherDepartment = text('otherDepartment', 80, d.department === 'Other Departments');
+  d.siteWork = oneOf('siteWork', YES_NO);
+  d.joinBy = oneOf('joinBy', JOIN_BY);
+
+  const birthYear = errors.dob ? 0 : Number(d.dob.slice(0, 4));
+  if (d.candidateType === 'Experienced' && birthYear && !errors.experienceYears && Number(d.experienceYears) > age_(d.dob) - 14) {
+    errors.experienceYears = 'This does not match your date of birth.';
+  }
+
+  const seen = {};
+  const maxYear = new Date().getFullYear() + 6;
+  const list = Array.isArray(b.education) ? b.education : [];
+  if (!list.length || list.length > CONFIG.MAX_EDUCATION) errors.education = 'Add between 1 and ' + CONFIG.MAX_EDUCATION + ' education records.';
+  d.education = list.slice(0, CONFIG.MAX_EDUCATION).map(function (item, i) {
+    const r = item && typeof item === 'object' ? item : {};
+    const k = function (n) { return 'education.' + i + '.' + n; };
+    const out = {
+      institution: text('institution', 160, true, r, k('institution')),
+      qualification: text('qualification', 80, true, r, k('qualification')),
+      specialization: text('specialization', 120, i === 0 && NEEDS_DEGREE.indexOf(d.highestQualification) >= 0, r, k('specialization')),
+      fromYear: text('fromYear', 4, true, r, k('fromYear')),
+      toYear: text('toYear', 4, true, r, k('toYear')),
+      score: text('score', 6, true, r, k('score')),
+      scoreType: r.scoreType === 'CGPA' ? 'CGPA' : 'Percentage',
+    };
+    ['fromYear', 'toYear'].forEach(function (y) {
+      if (!errors[k(y)] && !(/^\d{4}$/.test(out[y]) && out[y] >= 1950 && out[y] <= maxYear)) errors[k(y)] = 'Enter a valid year.';
+    });
+    if (!errors[k('fromYear')] && !errors[k('toYear')] && Number(out.toYear) < Number(out.fromYear)) errors[k('toYear')] = 'Must be the same as or after From year.';
+    if (!errors[k('fromYear')] && birthYear && Number(out.fromYear) < birthYear + 3) errors[k('fromYear')] = 'This does not match your date of birth.';
+    const same = [out.institution, out.qualification, out.fromYear].join('|').toLowerCase();
+    if (out.institution && seen[same]) errors[k('institution')] = 'You have already added this record.';
+    seen[same] = true;
+    const max = out.scoreType === 'CGPA' ? 10 : 100;
+    if (!errors[k('score')] && !(/^\d{1,3}(\.\d{1,2})?$/.test(out.score) && Number(out.score) > 0 && Number(out.score) <= max)) errors[k('score')] = 'Enter a number up to ' + max + '.';
+    return out;
+  });
+
+  if (b.consent !== true) errors.consent = 'Your consent is needed to register.';
+
+  const f = b.resume && typeof b.resume === 'object' ? b.resume : {};
+  const match = /\.(pdf|docx?)$/i.exec(String(f.name || ''));
+  const ext = match ? match[1].toLowerCase() : '';
+  let bytes = null;
+  if (!f.data) errors.resume = 'Upload your resume.';
+  else if (!ext) errors.resume = 'Upload a PDF, DOC or DOCX file.';
+  else {
+    try { bytes = Utilities.base64Decode(String(f.data)); } catch (err) { bytes = null; }
+    if (!bytes) errors.resume = 'The file could not be read. Choose it again.';
+    else if (bytes.length > CONFIG.MAX_FILE_BYTES) errors.resume = 'The file must be 5 MB or smaller.';
+    else if (bytes.length < CONFIG.MIN_FILE_BYTES) errors.resume = 'The file looks empty. Choose another file.';
+    else if (!signatureOk_(bytes, ext)) errors.resume = 'The file content does not match its type. Save it again as PDF and upload.';
+  }
+  return { errors: errors, data: d, bytes: bytes, ext: ext };
+}
+
+/** Checks the first bytes, so a renamed .exe is refused. Apps Script bytes are signed. */
+function signatureOk_(bytes, ext) {
+  const sig = { pdf: [0x25, 0x50, 0x44, 0x46], doc: [0xd0, 0xcf, 0x11, 0xe0], docx: [0x50, 0x4b, 0x03, 0x04] }[ext];
+  return sig.every(function (v, i) { return (bytes[i] & 0xff) === v; });
+}
+
+function age_(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (dt.toISOString().slice(0, 10) !== iso) return null;
+  const t = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd').split('-').map(Number);
+  const age = t[0] - m[1] - (t[1] < +m[2] || (t[1] === +m[2] && t[2] < +m[3]) ? 1 : 0);
+  return age < 0 ? null : age;
+}
+
+/* ---------- helpers ---------- */
+
+/** Active only when the TURNSTILE_SECRET script property is set. */
+function captchaOk_(token) {
+  const secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (!secret) return true;
+  if (!token) return false;
+  const res = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'post', payload: { secret: secret, response: String(token) }, muteHttpExceptions: true,
+  });
+  try { return JSON.parse(res.getContentText()).success === true; } catch (err) { return false; }
+}
+
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function prop_(name) {
+  const v = PropertiesService.getScriptProperties().getProperty(name);
+  if (!v) throw new Error(name + ' is missing. Run setup() first.');
+  return v;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

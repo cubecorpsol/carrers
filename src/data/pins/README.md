@@ -1,0 +1,1 @@
+PIN code data adapted from the All India Pincode Directory, Department of Posts, Government of India, https://www.data.gov.in, under the Government Open Data License - India (https://www.data.gov.in/Godl). Taken from the npm packages `india-pincode` 2.5.9 and `india-pincode-lookup` 1.0.3 and rebuilt with `tools/build_pins.py`.
