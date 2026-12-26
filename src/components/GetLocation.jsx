@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { findAddress } from '../lib/api.js'
 import { nearbyPins } from '../lib/pins.js'
-import { locate } from '../lib/locate.js'
+import { EXACT, locate } from '../lib/locate.js'
 
 const MARK = { same: 'Same', different: 'Different', empty: 'Not filled', look: 'Check this', unknown: 'Not checked' }
 /*
@@ -29,7 +29,8 @@ export default function GetLocation({ place, check, pin, askPin, away, error, on
     }
     setBusy('Checking your address')
     const at = { lat: pos.lat, lng: pos.lng, accuracy: Math.round(pos.accuracy) }
-    const out = await findAddress(pos.lat, pos.lng)
+    // A rough position would give somebody else's street.
+    const out = pos.accuracy <= EXACT ? await findAddress(pos.lat, pos.lng) : { ok: false }
     let known = true
     if (out.ok) onFound({ ...at, address: out.address, names: out.names || [], text: out.text })
     else {
@@ -73,7 +74,7 @@ export default function GetLocation({ place, check, pin, askPin, away, error, on
                 <tbody>{check.rows.map((r) => <tr key={r.key} className={r.status}><th scope="row">{r.label}</th><td>{r.typed || '-'}</td><td>{r.found || '-'}</td><td>{MARK[r.status]}</td></tr>)}</tbody>
               </table>
             </>}
-            <p className="hint">Accurate to about {distance}. {!place.near && 'Small spelling differences are accepted. The street is not checked, because GPS can be off by a few houses. '}<a href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`} target="_blank" rel="noreferrer">See it on a map</a></p>
+            <p className="hint">Accurate to about {distance}. {place.accuracy > EXACT && 'For your exact address, turn on GPS and Precise location for this browser, then press Get location again. '}{!place.near && 'Small spelling differences are accepted. The street is not checked, because GPS can be off by a few houses. '}<a href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`} target="_blank" rel="noreferrer">See it on a map</a></p>
             {result === 'different' && <>
               <p>{place.near ? 'Choose your PIN code from the list, correct your address above, or tick this box:' : 'Correct your address above, or choose one of these:'}</p>
               {!place.near && <button type="button" className="button plain" onClick={onReplace}>Use the location address</button>}

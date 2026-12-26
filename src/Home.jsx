@@ -1,9 +1,9 @@
 import { JobCard, JobsStatus } from './Jobs.jsx'
 import Steps from './components/Steps.jsx'
 import RegisterForm from './RegisterForm.jsx'
-import { CivilMan, CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
-import { DrawingScene, GrowScene, PlantScene } from './art/Scenes.jsx'
-import { FIGURES, PLACES, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
+import { CivilWoman, Developer, Portrait, Team } from './art/People.jsx'
+import { DrawingScene, GrowScene, Icon, PlantScene } from './art/Scenes.jsx'
+import { FIGURES, HIRING, ABOUT, WHY, GET_JOB, farmhouse } from './content.js'
 
 const SCENES = [PlantScene, DrawingScene, GrowScene]
 const WHO = [
@@ -26,10 +26,9 @@ export default function Home({ data, choice }) {
             <p className="tag">Knowledge initiative by Kannan Infra</p>
             <h1>GETs <span className="outline">Programme</span></h1>
             <p className="hero-lead">Graduate Engineering Trainees. <strong>Build your career with us.</strong></p>
-            <div className="actions"><a className="button big" href="#register">Apply for the GET programme</a><a className="text-link" href="#about">Discover the programme</a></div>
+            <div className="actions"><a className="button big" href="#register">Apply for the GETs programme</a><a className="text-link" href="#about">Discover the programme</a></div>
           </div>
           <div className="quote"><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
-          <svg className="hero-people" viewBox="-100 -470 400 330" aria-hidden="true"><g transform="translate(182 0)"><CivilWoman /></g><g transform="translate(10 14)"><CivilMan /></g></svg>
         </div>
       </section>
       <div className="stripe" aria-hidden="true" />
@@ -39,7 +38,7 @@ export default function Home({ data, choice }) {
           <div className="team-box"><Team /><p className="chip one">Real-world exposure</p><p className="chip two">Core engineering</p><p className="chip three">Learn and grow</p></div>
           <div>
             <Label>About the initiative</Label>
-            <h2 className="calm">Building talent at Kannan Infra Group with <span className="gold">real work.</span></h2>
+            <h2 className="calm">Building talent with Kannan Infra Group through <span className="gold">real work.</span></h2>
             {ABOUT.map((t) => <p key={t}>{t}</p>)}
           </div>
         </div>
@@ -47,12 +46,10 @@ export default function Home({ data, choice }) {
 
       <section className="band white compact" id="deliver">
         <div className="wrap">
-          <Label>Our capabilities</Label>
           <div className="head"><h2>What we deliver</h2><p>Since 1990 we have supplied building materials from our own campus near Chennimalai to Erode, Tiruppur and Namakkal districts.</p></div>
-          <dl className="figures">{FIGURES.map(([n, t]) => <div key={n}><dt>{t}</dt><dd>{n}</dd></div>)}</dl>
-          <p className="swipe">Swipe to see more photos</p>
-          <div className="places" tabIndex={0} role="group" aria-label="Campus photos">
-            {PLACES.map((p) => <figure key={p.title}><img src={p.img} alt={p.alt} loading="lazy" /><figcaption>{p.title}</figcaption></figure>)}
+          <div className="capabilities">
+            <h3 className="label">Our capabilities</h3>
+            <dl className="figures">{FIGURES.map(([n, t, icon]) => <div key={n}><dt>{t}</dt><dd><i><Icon name={icon} /></i>{n}</dd></div>)}</dl>
           </div>
         </div>
       </section>
@@ -76,7 +73,7 @@ export default function Home({ data, choice }) {
       <section className="band white" id="job">
         <div className="wrap">
           <Label>The role</Label>
-          <div className="head"><h2>Job description</h2><p><strong>Graduate Engineering Trainee.</strong> {GET_JOB.summary}</p></div>
+          <div className="head"><h2>Job description</h2><p><strong>Graduate Engineering Trainees (GETs).</strong> {GET_JOB.summary}</p></div>
           <div className="jd">{GET_JOB.parts.map(([t, items]) => <div key={t}><h3>{t}</h3><ul>{items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
           <div className="page-head openings"><h3>Current openings</h3>{data.jobs.length > 3 && <a className="text-link" href="#jobs">See all {data.jobs.length}</a>}</div>
           <JobsStatus data={data} />

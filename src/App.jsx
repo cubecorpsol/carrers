@@ -33,7 +33,7 @@ export default function App() {
       <div className="scrolled" aria-hidden="true" />
       <header className="site-head" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
         <div className="wrap">
-          <a href="#home" className="logo" aria-label="Kannan Infra Projects, home"><Mark /><span><strong>Kannan</strong><small>Infra Projects</small></span></a>
+          <a href="#home" className="logo" aria-label="Kannan Infra Projects, home"><Mark /><span><strong><span className="name">Kannan</span><sup>®</sup></strong><small>Infra Projects</small></span></a>
           <nav id="menu" className={menu ? 'open' : ''} aria-label="Main">{TOP.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>{t}</a>)}</nav>
           <a className="button" href="#register">Apply now</a>
           <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}><span /></button>
@@ -46,11 +46,11 @@ export default function App() {
       <footer id="location">
         <div className="wrap foot">
           <div>
-            <p className="foot-title">GET <span className="gold">Programme</span></p>
+            <p className="foot-title">GETs <span className="gold">Programme</span></p>
             <p>A knowledge initiative by Kannan Infra that gives graduates real-world exposure and strong core engineering knowledge.</p>
           </div>
           <div>
-            <h2>Visit or contact us</h2>
+            <h2>Contact us</h2>
             <p>{CONTACT.address.map((l) => <span key={l}>{l}</span>)}</p>
             <p>{CONTACT.phones.map((n) => <a key={n} href={`tel:${n.replace(/ /g, '')}`}>{n}</a>)}<a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a><a href={CONTACT.map} target="_blank" rel="noreferrer">Open in Google Maps</a></p>
           </div>

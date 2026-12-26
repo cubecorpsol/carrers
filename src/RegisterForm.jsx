@@ -239,7 +239,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
   return (
     <form className="glass form" onSubmit={submit} onKeyDown={(e) => moveOnEnter(e, Boolean(file))} noValidate aria-labelledby="form-title">
       <div className="form-title">
-        <h3 id="form-title">Application: {job ? job.title : 'GET programme'}</h3>
+        <h3 id="form-title">Application: {job ? job.title : 'GETs programme'}</h3>
         {job ? <button type="button" className="text-link" onClick={() => set('jobId', '')}>Apply without choosing a job</button> : jobs.length > 0 && <a className="text-link" href="#jobs">Choose a job</a>}
       </div>
 

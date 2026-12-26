@@ -91,7 +91,7 @@ The button reads the phone's GPS position once. `Code.gs` turns it into an addre
 
 HR manages openings in the **Jobs** tab of the spreadsheet. No code change is needed.
 
-- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds the first opening, the GET role for any stream.
+- `Status` must be `Open` for a job to appear. Use `Draft` or `Closed` to hide it. `setup` adds the first opening, the GETs role for any stream.
 - `Job ID` uses letters, numbers and hyphens, and must be different for each job.
 - `Department` can be empty. If it matches one of the site's department names, the form selects it for the candidate, who can still change it.
 - Put each responsibility and qualification on its own line inside the cell (Alt+Enter, or Option+Enter on a Mac).

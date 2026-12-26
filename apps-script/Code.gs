@@ -68,11 +68,11 @@ function setup() {
   });
   // The first opening. Only rows with Status "Open" appear on the website.
   write_(jobs, [[
-    'GET-001', 'Open', 'Graduate Engineering Trainee (GET)', '', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
-    'Learn how a working quarry, sand plant, concrete plant and block line run, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
-    ['Help run and check plant equipment each day', 'Test sand, concrete and blocks for quality', 'Measure, record and report work on site', 'Follow site safety rules and report hazards'].join('\n'),
+    'GET-001', 'Open', 'Graduate Engineering Trainees (GETs)', '', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
+    'Learn how our civil, mining, manufacturing and construction teams work, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
+    ['Support daily work in mining, manufacturing and construction', 'Check the quality of materials and finished products', 'Measure, record and report civil work on site', 'Follow site safety rules and report hazards'].join('\n'),
     ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'].join('\n'),
-    'A project or internship in a plant, workshop or site',
+    'A project or internship in civil, mining, manufacturing or construction',
   ]]);
   props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
   logLinks_(ss, folder);
@@ -117,7 +117,7 @@ function locate_(body) {
   const lng = Number(body.lng);
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, code: 'BAD_REQUEST' };
   const cache = CacheService.getScriptCache();
-  const key = 'loc2_' + lat.toFixed(4) + '_' + lng.toFixed(4);
+  const key = 'loc3_' + lat.toFixed(4) + '_' + lng.toFixed(4);
   const earlier = cache.get(key);
   if (earlier) return JSON.parse(earlier);
 
@@ -132,7 +132,10 @@ function locate_(body) {
   if (!allowed) return { ok: false, code: 'BUSY' };
 
   const found = Maps.newGeocoder().setRegion('in').setLanguage('en').reverseGeocode(lat, lng);
-  const results = (found && found.results) || [];
+  // Google may list a "plus code" first, such as 4J7C+X2. It is not an address, so it is used only when there is nothing else.
+  const every = (found && found.results) || [];
+  const real = every.filter(function (r) { return (r.types || []).indexOf('plus_code') < 0; });
+  const results = real.length ? real : every;
   if (!results.length) return { ok: false, code: 'NOT_FOUND' };
   // The first result is the most exact. Later ones fill in parts that it leaves out.
   const part = function (types) {

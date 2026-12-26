@@ -62,6 +62,12 @@ const PATHS = {
   talk: 'M3 5h12v8H8l-3 3v-3H3z M17 9h4v8h-2v3l-3-3h-6',
   offer: 'M4 7h16v12H4z M9 7V4h6v3 M4 12h16 M11 12v2h2v-2',
 }
+Object.assign(PATHS, {
+  calendar: 'M4 5.500h16V20H4z M4 9.500h16 M8 3.500v4 M16 3.500v4 M8 13h.01 M12 13h.01 M16 13h.01 M8 16.500h.01 M12 16.500h.01 M16 16.500h.01',
+  hill: 'M2.500 19.500 9.500 6l4 7.500 2-3.500 6 9.500z M7.300 10.300l2.200 1.700 1.900-1.500',
+  rocks: 'M8 11.500 9.500 7l4-1.500L16.500 8l-.7 3.500z M2.500 18.500 4 13.500l4-2 3.500 3-.5 4.500H4z M12.500 19l.5-4.500 3-3h3l2.500 4-1.500 3.500z',
+  plant: 'M3 20V11.500l5 3v-3l5 3V11h1.500L15.500 4h3L20 20z M7 17.500h.01 M11 17.500h.01 M15.500 17.500h.01',
+})
 export const Icon = ({ name }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
 
 export const Mark = () => (
