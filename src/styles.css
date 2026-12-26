@@ -383,13 +383,23 @@ footer { background: linear-gradient(110deg, var(--deep), #0c3350); color: #fff;
 }
 /* The Enter key hint is for keyboards. */
 @media (hover: none) and (pointer: coarse) { .keys { display: none; } }
-@media (max-width: 335px) { .grid > .half { grid-column: 1 / -1; } }
+
 @media (max-width: 360px) {
-  .logo small { display: none; }
+  .site-head .wrap { gap: 8px; }
+  .site-head .button { padding-inline: 12px; font-size: 14.500px; }
   .hero h1 { font-size: 19.500vw; }
   .chip { padding: 5px 8px; font-size: 12px; }
   .yes-no label { padding: 10px 12px; font-size: 15px; gap: 6px; }
   .grid > .half:has(#dob, #gender) { grid-column: 1 / -1; }
+}
+@media (max-width: 335px) {
+  .grid > .half { grid-column: 1 / -1; }
+  .logo { gap: 8px; }
+  .logo svg { width: 34px; height: 34px; }
+  .logo strong { font-size: 19px; }
+  .logo small { font-size: 10px; letter-spacing: 0; }
+  .site-head .button { padding-inline: 10px; }
+  .hero .button.big { padding-inline: 12px; font-size: 16px; }
 }
 @media (max-width: 560px) {
   .match { padding: 14px; }
