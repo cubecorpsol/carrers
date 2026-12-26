@@ -12,7 +12,7 @@ const MARK = { same: 'Same', different: 'Different', empty: 'Not filled', look: 
  * 3. No usable position, as on many computers: the candidate searches for the town, village or PIN code.
  * place and check live in the form, so the result follows every edit.
  */
-export default function GetLocation({ place, check, pin, askPin, away, error, onStart, onFound, onNoPosition, onReplace, onPin, onPlace, onAway }) {
+export default function GetLocation({ place, check, missing, pin, askPin, away, error, onStart, onFound, onNoPosition, onReplace, onPin, onPlace, onAway }) {
   const [busy, setBusy] = useState('')
 
   const [note, setNote] = useState('')
@@ -70,6 +70,7 @@ export default function GetLocation({ place, check, pin, askPin, away, error, on
               </div>
             </> : <>
               <p>Location found: {place.text}</p>
+              {missing.length > 0 && <p><strong>Google does not know the {missing.join(' or ')} here.</strong> Please type it.</p>}
               <table>
                 <thead><tr><th scope="col">Detail</th><th scope="col">You typed</th><th scope="col">Location</th><th scope="col">Result</th></tr></thead>
                 <tbody>{check.rows.map((r) => <tr key={r.key} className={r.status}><th scope="row">{r.label}</th><td>{r.typed || '-'}</td><td>{r.found || '-'}</td><td>{MARK[r.status]}</td></tr>)}</tbody>

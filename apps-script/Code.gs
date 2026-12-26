@@ -119,7 +119,7 @@ function locate_(body) {
   const lng = Number(body.lng);
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, code: 'BAD_REQUEST' };
   const cache = CacheService.getScriptCache();
-  const key = 'loc3_' + lat.toFixed(4) + '_' + lng.toFixed(4);
+  const key = 'loc4_' + lat.toFixed(4) + '_' + lng.toFixed(4);
   const earlier = cache.get(key);
   if (earlier) return JSON.parse(earlier);
 
@@ -149,11 +149,7 @@ function locate_(body) {
     }
     return '';
   };
-  const first = results[0].address_components || [];
-  const street = ['premise', 'street_number', 'route'].map(function (t) {
-    const hit = first.filter(function (c) { return c.types.indexOf(t) >= 0; })[0];
-    return hit ? hit.long_name : '';
-  }).filter(String).join(', ');
+  const street = streetOf_(results);
   const state = part(['administrative_area_level_1']);
   const pin = part(['postal_code']).replace(/\s/g, '');
   // Every name for this place (village, town, taluk, district), used to compare with the typed address.
@@ -171,7 +167,8 @@ function locate_(body) {
     address: {
       currentCity: part(['administrative_area_level_3', 'locality', 'administrative_area_level_2']),
       street: street,
-      area: part(['sublocality_level_1', 'sublocality', 'neighborhood', 'sublocality_level_2']),
+      // Villages often have no smaller area, so the village itself is the area.
+      area: part(['sublocality_level_2', 'sublocality_level_1', 'sublocality', 'neighborhood', 'sublocality_level_3', 'locality']),
       town: part(['locality', 'administrative_area_level_3']),
       state: STATES.indexOf(state) >= 0 ? state : '',
       pin: /^[1-9]\d{5}$/.test(pin) ? pin : '',
@@ -179,6 +176,31 @@ function locate_(body) {
   };
   cache.put(key, JSON.stringify(out), 21600);
   return out;
+}
+
+/** House number and street. Google's most exact result may leave out the street, so the others are searched too. */
+function streetOf_(results) {
+  const usable = function (v) { return v && !/^unnamed|^no name/i.test(v) && !/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,}/.test(v); };
+  const pick = function (r, type) {
+    const hit = (r.address_components || []).filter(function (c) { return c.types.indexOf(type) >= 0; })[0];
+    return hit && usable(hit.long_name) ? hit.long_name : '';
+  };
+  const near = results.slice(0, 8); // later results are whole towns and districts
+  for (let i = 0; i < near.length; i++) {
+    const road = pick(near[i], 'route');
+    if (road) return [pick(near[i], 'premise') || pick(near[i], 'subpremise'), pick(near[i], 'street_number'), road].filter(String).join(', ').slice(0, 200);
+  }
+  // No road name: use the written address without the village, taluk, district, state and PIN code.
+  const places = { india: true };
+  results.forEach(function (r) {
+    (r.address_components || []).forEach(function (c) {
+      if (/^(locality|sublocality|neighborhood|administrative_area|country|postal)/.test(c.types.join(' ').replace(/^political /, ''))) places[c.long_name.toLowerCase()] = true;
+    });
+  });
+  const parts = String(near[0].formatted_address || '').split(',').map(function (p) { return p.trim(); }).filter(function (p) {
+    return usable(p) && !places[p.toLowerCase()] && !places[p.replace(/\s*\d{6}$/, '').toLowerCase()] && !/^\d{6}$/.test(p);
+  });
+  return parts.slice(0, 2).join(', ').slice(0, 200);
 }
 
 /** Jobs with Status "Open" whose last date has not passed. */

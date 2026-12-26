@@ -61,3 +61,25 @@ test('the place search finds towns and villages, also with other spellings', () 
   for (const [text, pin] of [['chenni', '638051'], ['Chenimalai', '638051'], ['kangeyam', '638701'], ['trichy', '620001'], ['perunthurai', '638052'], ['basuvapatti', '638051'], ['Erode', '638001'], ['vashi', '400703']]) assert.ok(search(text).some((p) => p.pin === pin), `${text}: ${search(text).map((p) => p.name + p.pin)}`)
   assert.deepEqual(search('zzzzq'), [])
 })
+
+test('the lookup finds the street and area even when the first result has none', () => {
+  const c = (long_name, ...types) => ({ long_name, types: [...types, 'political'] })
+  const village = [c('Murungatholuvu', 'locality'), c('Perundurai', 'administrative_area_level_4'), c('Erode', 'administrative_area_level_3'), c('Tamil Nadu', 'administrative_area_level_1'), c('India', 'country'), c('638051', 'postal_code')]
+  const look = (geo) => { const b = loadBackend(); b.ctx.geo = geo; return b.post({ action: 'locate', lat: 11.1, lng: 77.6 }).address }
+  // plus code first, unnamed road second, real street third
+  let a = look([
+    { types: ['plus_code'], formatted_address: '4J7C+X2 Murungatholuvu', address_components: [c('4J7C+X2', 'plus_code'), ...village] },
+    { types: ['route'], formatted_address: 'Unnamed Road, Murungatholuvu, Tamil Nadu 638051, India', address_components: [c('Unnamed Road', 'route'), ...village] },
+    { types: ['route'], formatted_address: 'Kovil Street, Murungatholuvu, Tamil Nadu 638051, India', address_components: [c('Kovil Street', 'route'), ...village] },
+  ])
+  assert.equal(a.street, 'Kovil Street'); assert.equal(a.area, 'Murungatholuvu'); assert.equal(a.town, 'Murungatholuvu'); assert.equal(a.pin, '638051')
+  // no road at all: the written address is used
+  a = look([{ types: ['premise'], formatted_address: '5/12, Near Mariamman Temple, Murungatholuvu, Tamil Nadu 638051, India', address_components: [c('5/12', 'premise'), ...village] }])
+  assert.equal(a.street, '5/12, Near Mariamman Temple')
+  // nothing known: left empty, never made up
+  a = look([{ types: ['locality'], formatted_address: 'Murungatholuvu, Tamil Nadu 638051, India', address_components: village }])
+  assert.equal(a.street, '')
+  // town with house number and smaller area
+  a = look([{ types: ['street_address'], formatted_address: '12, Perundurai Rd, Teachers Colony, Erode, Tamil Nadu 638011, India', address_components: [c('12', 'street_number'), c('Perundurai Road', 'route'), c('Teachers Colony', 'sublocality_level_1', 'sublocality'), c('Erode', 'locality'), c('Tamil Nadu', 'administrative_area_level_1'), c('638011', 'postal_code')] }])
+  assert.equal(a.street, '12, Perundurai Road'); assert.equal(a.area, 'Teachers Colony')
+})

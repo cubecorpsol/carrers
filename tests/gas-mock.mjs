@@ -43,6 +43,7 @@ export function loadBackend() {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this } }) },
     Maps: { newGeocoder: () => { const g = { setRegion: () => g, setLanguage: () => g, reverseGeocode: (lat) => {
       ctx.lookups = (ctx.lookups || 0) + 1
+      if (ctx.geo) return { results: ctx.geo }
       const c = (long_name, ...types) => ({ long_name, types })
       return { results: lat === 0 ? [] : [
         { formatted_address: '12, Temple Street, Periyar Nagar, Erode, Tamil Nadu 638001, India', address_components: [c('12', 'premise'), c('Temple Street', 'route'), c('Periyar Nagar', 'sublocality', 'sublocality_level_1'), c('Erode', 'locality'), c('Erode', 'administrative_area_level_3'), c('Erode', 'administrative_area_level_2'), c('Tamil Nadu', 'administrative_area_level_1')] },

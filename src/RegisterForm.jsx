@@ -159,11 +159,13 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
       next.auto = next.near[0].pin
       return set('pin', next.auto)
     }
-    const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => now[n].trim())
+    // Places that came from the PIN code were not typed, so the exact address may replace them.
+    const own = Object.fromEntries(Object.entries(now).map(([n, v]) => [n, ['currentCity', 'town', 'area'].includes(n) && v && v === byHelp.current[n] ? '' : v]))
+    const typed = ['currentCity', 'street', 'area', 'town', 'pin'].some((n) => own[n].trim())
     // The state starts as Tamil Nadu, so it counts as typed only when another part is.
     if (!typed) return putAddress(next.address)
-    if (compareAddress(now, next).result === 'different') return set('locationAway', false)
-    putAddress(Object.fromEntries(Object.entries(next.address).filter(([n]) => !now[n].trim())))
+    if (compareAddress(own, next).result === 'different') return set('locationAway', false)
+    putAddress(Object.fromEntries(Object.entries(next.address).filter(([n]) => !own[n].trim())))
   }
   function noPosition() {
     setPlace(null)
@@ -289,7 +291,7 @@ export default function RegisterForm({ choice, jobs, jobsReady }) {
           <Field label="Town" maxLength={80} {...addressField('town')} />
           <Field half label="State" options={STATES} autoComplete="address-level1" {...addressField('state')} />
           <Field half label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...addressField('pin')} />
-          <GetLocation place={place} check={check} pin={pin} askPin={askPin && !place && !/^\d{6}$/.test(pin)} onStart={start} onPlace={choosePlace}
+          <GetLocation place={place} check={check} missing={place?.address ? ['street', 'area'].filter((n) => !place.address[n] && !form[n].trim()) : []} pin={pin} askPin={askPin && !place && !/^\d{6}$/.test(pin)} onStart={start} onPlace={choosePlace}
             away={form.locationAway} error={check?.result === 'different' ? errors.locationAway : ''} onFound={found} onNoPosition={noPosition}
             onReplace={() => putAddress(place.address)} onPin={choosePin} onAway={(v) => set('locationAway', v)} />
           <YesNo label="Are you willing to relocate?" hint="Our campus is at Chennimalai, in Erode district." {...p('relocate')} />
