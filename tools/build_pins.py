@@ -1,5 +1,5 @@
 """Builds src/data/pins/*.json: every PIN code with its state, district, main town and place names, one file per first two digits.
-Also builds src/data/positions.json: PIN code, latitude and longitude (in thousandths of a degree) of the middle of its post offices.
+Also builds src/data/places/*.json (names for the search box) and src/data/positions.json: PIN code, latitude and longitude (in thousandths of a degree) of the middle of its post offices.
 
 Usage: python build_pins.py NEW.json.gz OLD.json
 NEW is data/pincodes.json.gz from the npm package india-pincode (India Post directory, 2025).
@@ -56,3 +56,27 @@ for pin, p in sorted(pins.items()):
     if p['at']: positions += [int(pin), round(statistics.median(a for a, _ in p['at']) * 1000), round(statistics.median(b for _, b in p['at']) * 1000)]
 (out.parent / 'positions.json').write_text(json.dumps(positions, separators=(',', ':')))
 print(len(positions) // 3, 'positions')
+
+# Place names for the search box, one file per first letter. Village post offices are included for the southern states only, to keep the files small.
+SOUTH = ('Tamil Nadu', 'Puducherry', 'Kerala', 'Karnataka', 'Andhra Pradesh', 'Telangana')
+search = collections.defaultdict(lambda: {'d': [], 'n': []})
+listed = set()
+def add(name, pin, big):
+    state, _, district = files[pin[:2]][pin][:3]
+    letter = name[:1].lower()
+    if not ('a' <= letter <= 'z') or (name.lower(), pin) in listed or (not big and state not in SOUTH): return
+    listed.add((name.lower(), pin))
+    s, where = search[letter], ', '.join(x for x in (district, state) if x)
+    if where not in s['d']: s['d'].append(where)
+    s['n'] += [name, int(pin), s['d'].index(where), int(big)]
+for pin, p in sorted(pins.items()):
+    if pin not in files.get(pin[:2], {}): continue
+    main = files[pin[:2]][pin][1]
+    if main: add(main, pin, True)
+    for branch, n in sorted(p['rest'], key=lambda x: x[0]):
+        if not branch and n: add(n, pin, True)
+for r in new:
+    n = clean(r['o'])
+    if n and r['p'] in files.get(r['p'][:2], {}): add(n, r['p'], r['t'] != 'BO')
+for k, v in search.items(): (out.parent / 'places' / f'{k}.json').write_text(json.dumps(v, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+print(len(listed), 'places')

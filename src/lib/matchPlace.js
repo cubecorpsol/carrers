@@ -83,7 +83,7 @@ export function addressFromPin(form, pin, list, auto = {}) {
   if (old('currentCity') || !fitsPin(form.currentCity, pin, list)) out.currentCity = district
   if (old('town') || (!areaFits && !fitsPin(form.town, pin, list))) out.town = town
   // An area typed by hand may be a small village that is not listed.
-  if (form.area && form.area === auto.area && ![district, ...rest].includes(form.area)) out.area = ''
+  if (form.area && form.area === auto.area && ![town, district, ...rest].includes(form.area)) out.area = ''
   return out
 }
 
@@ -119,4 +119,29 @@ export function compareDistance(form, near) {
   if (!/^\d{6}$/.test(pin)) return { rows: [], result: 'incomplete' }
   const km = near.km[pin]
   return { rows: [], km, result: km === undefined ? 'unknown' : km <= NEAR_KM ? 'same' : 'different' }
+}
+
+// "Trichy" also finds Tiruchirappalli
+export function otherNames(text) {
+  const q = plain(text)
+  if (!q) return []
+  return [...new Set([q, ...(q.length < 4 ? [] : OTHER_NAMES.filter((g) => g.some((n) => n.startsWith(q))).flat())])]
+}
+// lists: { d: ['Erode, Tamil Nadu', ...], n: [name, pin, index in d, 1 for a town and 0 for a village, ...] }
+export function matchPlaces(names, lists, max = 8) {
+  const wanted = names.map((n) => [n, sound(n.replace(/ /g, ''))])
+  const out = []
+  for (const { d, n } of lists) for (let i = 0; i < n.length; i += 4) {
+    const name = plain(n[i])
+    const heard = sound(name.replace(/ /g, ''))
+    let score = 9
+    for (const [q, s] of wanted) {
+      if (name === q) score = 0
+      else if (name.startsWith(q)) score = Math.min(score, 1)
+      else if (heard.startsWith(s)) score = Math.min(score, 2)
+      else if (s.length >= 5 && distance(s, heard.slice(0, s.length)) <= 1) score = Math.min(score, 3)
+    }
+    if (score < 9) out.push({ name: n[i], pin: String(n[i + 1]), where: d[n[i + 2]], rank: score * 4 + (d[n[i + 2]].endsWith('Tamil Nadu') ? 0 : 2) + (n[i + 3] ? 0 : 1) })
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length || a.name.localeCompare(b.name)).slice(0, max)
 }

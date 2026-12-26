@@ -77,7 +77,7 @@ The button does something useful on every device:
 
 1. **Position and Google connected:** the full address is filled in and compared, as described below.
 2. **Position but no Google connection:** the closest PIN code is filled in, and the candidate can choose another one nearby (`src/data/positions.json`). A typed PIN code more than 25 km away counts as different.
-3. **No exact position** (most desktop computers, or location blocked): the candidate types the PIN code, and the state, city and town are filled in from it.
+3. **No exact position** (many computers, or location blocked): a search box finds the town or village (`src/data/places`, built by `tools/build_pins.py`), or takes a PIN code, and fills in the address. Villages are included for the southern states, and towns for all of India.
 
 Browsers give a position only on https and on localhost, so test phones on the deployed site and not on the Wi-Fi address.
 

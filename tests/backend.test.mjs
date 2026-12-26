@@ -19,7 +19,7 @@ const good = (over = {}) => ({
 test('browser and backend lists and limits match', () => {
   const { lists } = loadBackend().ctx
   for (const k of ['GENDERS', 'YES_NO', 'CANDIDATE_TYPES', 'JOIN_BY', 'STATES', 'LOCATION_CHECKS', 'QUALIFICATIONS', 'NEEDS_DEGREE', 'DEPARTMENTS']) assert.deepEqual([...lists[k]], front[k])
-  for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES', 'MAX_EXPERIENCE', 'MAX_PURPOSE']) assert.equal(lists.CONFIG[k], front[k])
+  for (const k of ['MIN_AGE', 'MAX_EDUCATION', 'MAX_FILE_BYTES', 'MAX_EXPERIENCE', 'MAX_PURPOSE', 'MAX_SKILLS', 'MAX_ABOUT']) assert.equal(lists.CONFIG[k], front[k])
 })
 
 test('saves the candidate, education rows and resume', () => {
@@ -84,6 +84,10 @@ test('refuses bad input', () => {
   field({ joinBy: 'Someday' }, 'joinBy')
   field({ education: [{ ...good().education[0], specialization: '' }] }, 'education.0.specialization')
   field({ introduction: 'Hi' }, 'introduction')
+  field({ introduction: 'x'.repeat(101) }, 'introduction')
+  field({ skills: 'x'.repeat(101) }, 'skills')
+  field({ skills: 'a,b,c,d,e,f,g,h,i,j,k' }, 'skills')
+  field({ highestQualification: 'Diploma' }, 'highestQualification')
   field({ relocate: '' }, 'relocate')
   const job = { company: 'Example Works', role: 'Engineer', fromYear: '2021', toYear: '2023', current: false, work: '' }
   const exp = (over, years = '2') => ({ candidateType: 'Experienced', experienceYears: years, experience: [{ ...job, ...over }] })

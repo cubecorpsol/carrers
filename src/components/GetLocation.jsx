@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PlaceSearch from './PlaceSearch.jsx'
 import { findAddress } from '../lib/api.js'
 import { nearbyPins } from '../lib/pins.js'
 import { EXACT, locate } from '../lib/locate.js'
@@ -8,10 +9,10 @@ const MARK = { same: 'Same', different: 'Different', empty: 'Not filled', look: 
  * Works in three ways, so the button is useful on every device:
  * 1. GPS or Wi-Fi position + Google: the full address.
  * 2. Position without Google: the closest PIN codes to choose from.
- * 3. No usable position, as on most desktop computers: the address comes from the PIN code.
+ * 3. No usable position, as on many computers: the candidate searches for the town, village or PIN code.
  * place and check live in the form, so the result follows every edit.
  */
-export default function GetLocation({ place, check, pin, askPin, away, error, onStart, onFound, onNoPosition, onReplace, onPin, onAway }) {
+export default function GetLocation({ place, check, pin, askPin, away, error, onStart, onFound, onNoPosition, onReplace, onPin, onPlace, onAway }) {
   const [busy, setBusy] = useState('')
 
   const [note, setNote] = useState('')
@@ -53,8 +54,8 @@ export default function GetLocation({ place, check, pin, askPin, away, error, on
         </button>
         <p className="hint">Fills in your address and checks it. Works on phones and computers.</p>
       </div>
-      <div className="wide" role="status" hidden={!askPin && !place}>
-        {askPin && <p className="notice">Type your 6-digit PIN code above and we will fill in your state, city and town.</p>}
+      {askPin && <div className="wide"><PlaceSearch onPlace={onPlace} onPin={onPin} /></div>}
+      <div className="wide" role="status" hidden={!place}>
         {!busy && place && check && (
           <div className={`match ${result}`}>
             <strong>{place.auto && place.auto === pin ? 'We filled in the closest PIN code. Please check it.' : { same: 'Your address matches your location', different: 'Your address does not match your location', incomplete: place.near ? 'We found your location' : 'Fill in the empty boxes to finish the check', unknown: 'We could not compare this address' }[result]}</strong>

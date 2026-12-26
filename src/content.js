@@ -33,7 +33,7 @@ export const GET_JOB = {
   parts: [
     ['What you will do', ['Support daily work in mining, manufacturing and construction', 'Check the quality of materials and finished products', 'Measure, record and report civil work on site', 'Help with maintenance, safety and improvement projects']],
     ['What you will learn', ['How mining, manufacturing and construction work together', 'How to read civil drawings and machine data', 'How to plan work and solve problems on site', 'Safe working habits']],
-    ['What you need', ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills', 'Tamil or English to work with the team']],
+    ['What you need', ["A bachelor's or master's degree in any stream", 'Interest in site work and a willingness to learn', 'Basic computer skills', 'Tamil or English to work with the team']],
   ],
 }
 // The same opening that setup() writes to the Jobs sheet. It is shown only until the site is connected to that sheet.
@@ -41,7 +41,7 @@ export const FIRST_OPENING = {
   id: 'GET-001', status: 'Open', title: 'Graduate Engineering Trainees (GETs)', department: '', location: 'Chennimalai, Erode', type: 'Full time', openings: '', experience: 'Fresher', posted: '2026-12-26', lastDate: '',
   description: 'Learn how our civil, mining, manufacturing and construction teams work, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
   responsibilities: ['Support daily work in mining, manufacturing and construction', 'Check the quality of materials and finished products', 'Measure, record and report civil work on site', 'Follow site safety rules and report hazards'],
-  basic: ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'],
+  basic: ["A bachelor's or master's degree in any stream", 'Interest in site work and a willingness to learn', 'Basic computer skills'],
   preferred: ['A project or internship in civil, mining, manufacturing or construction'],
 }
 export { farmhouse }

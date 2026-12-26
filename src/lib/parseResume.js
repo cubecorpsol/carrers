@@ -1,5 +1,8 @@
 // Finds application details in plain resume text. It uses rules, not AI, so the candidate must check the result.
-import { STATES } from '../config.js'
+import { STATES, MAX_ABOUT, MAX_SKILLS, countSkills } from '../config.js'
+
+// Cuts at the end of a word
+const shorten = (text, max) => (text.length <= max ? text : text.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max).replace(/[,;:\s]+$/, ''))
 
 const HEADINGS = {
   intro: /^(career\s+|professional\s+)?(objective|summary|profile|profile summary|about me|about)$/i,
@@ -22,7 +25,7 @@ const DEGREES = [
   [/\bH\.?S\.?C\b\.?|\bHigher Secondary\b(?!\s+School\b(?!\s+(?:Leaving|Certificate)))|\b12\s?th\b|\bXII\b|\bPlus Two\b/i, '12th / HSC', true],
   [/\bS\.?S\.?L\.?C\b\.?|\b10\s?th\b|(?<!Higher )\bSecondary School (?:Leaving|Certificate|Education)\b|\bS\.S\.C\b\.?/i, '10th / SSLC', true],
 ]
-const RANK = ['Doctorate', "Master's degree", "Bachelor's degree", 'Diploma', 'ITI', '12th / HSC', '10th / SSLC']
+const RANK = ["Master's degree", "Bachelor's degree"] // the levels in the form
 
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
 const tidy = (s) => s.replace(/\s+/g, ' ').replace(/^[\s,.:;|–—•-]+|[\s,;:|–—•-]+$/g, '').trim()
@@ -209,9 +212,9 @@ export function parseResume(text, title = '') {
   if (fatherName && /^[\p{L}\p{M}.'’ -]{2,60}$/u.test(fatherName)) out.fatherName = titleCase(fatherName)
 
   const intro = tidy(s.intro.map(bullet).join(' '))
-  if (intro.length >= 30) out.introduction = intro.slice(0, 1000)
+  if (intro.length >= 30) out.introduction = shorten(intro, MAX_ABOUT)
   const skills = [...new Set(s.skills.flatMap((l) => bullet(l).replace(/^[A-Za-z &/]{3,30}:\s*/, '').split(/[,;|•●▪\t]/)).map(tidy).filter((x) => x && x.length <= 60))]
-  if (skills.length) out.skills = skills.reduce((a, x) => (a.length + x.length + 2 <= 500 ? (a ? `${a}, ${x}` : x) : a), '')
+  if (skills.length) out.skills = skills.reduce((a, x) => (a.length + x.length + 2 <= MAX_ABOUT && countSkills(a) < MAX_SKILLS ? (a ? `${a}, ${x}` : x) : a), '')
 
   const years = /\b(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)\b[^.\n]{0,25}\bexperience\b/i.exec(all)
   const work = s.experience.map(bullet).filter(Boolean)

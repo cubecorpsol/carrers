@@ -27,7 +27,8 @@ export function locate() {
     navigator.geolocation.getCurrentPosition(got, () => {}, { maximumAge: 0, timeout: 12000 })
     const timers = [
       setTimeout(() => best && best.accuracy <= GOOD && end(), 5000),
-      setTimeout(() => best && best.accuracy > MAX_ERROR && end(), 8000), // a computer without GPS: waiting longer does not help
+      // A computer without GPS: waiting longer does not help. A phone may still improve.
+      setTimeout(() => best && best.accuracy > MAX_ERROR && end(), window.matchMedia('(pointer: fine)').matches ? 4000 : 8000),
       setTimeout(() => best && end(), 12000), // a phone can need this long to find GPS satellites
       // Long enough to answer the browser's permission question
       setTimeout(() => end(), 25000),

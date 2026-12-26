@@ -18,7 +18,6 @@ export default function Home({ data, choice }) {
       <section className="hero" id="home">
         <img src={farmhouse} alt="Grey Matter, the Kannan Infra concept farmhouse, lit up at night around its pool" />
         <svg className="arcs" viewBox="0 0 1440 800" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-          <circle className="ring" cx="990" cy="360" r="250" fill="none" stroke="#fdb913" strokeWidth="2" strokeDasharray="3 9" opacity=".75" />
           <path d="M560 820 Q1010 740 1460 470" fill="none" stroke="#fdb913" strokeWidth="3" /><path d="M640 820 Q1080 700 1460 600" fill="none" stroke="#ffe2a0" strokeWidth="1.500" opacity=".7" />
         </svg>
         <div className="wrap hero-grid">
@@ -28,7 +27,7 @@ export default function Home({ data, choice }) {
             <p className="hero-lead">Graduate Engineering Trainees. <strong>Build your career with us.</strong></p>
             <div className="actions"><a className="button big" href="#register">Apply for the GETs programme</a><a className="text-link" href="#about">Discover the programme</a></div>
           </div>
-          <div className="quote"><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
+          <div className="quote"><svg className="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="none" stroke="#fdb913" strokeWidth="2" strokeDasharray="0.1 9.67" strokeLinecap="round" /></svg><span aria-hidden="true">“</span><p>Apply academic knowledge to practical work.</p><small>Building talent at Kannan Infra Group</small></div>
         </div>
       </section>
       <div className="stripe" aria-hidden="true" />

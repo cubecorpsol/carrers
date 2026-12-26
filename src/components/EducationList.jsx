@@ -27,7 +27,7 @@ export default function EducationList({ rows, errors, onChange, needsBranch }) {
             </div>
             <div className="grid">
               <Field label="College or school name" wide maxLength={160} {...p('institution')} />
-              <Field label="Degree or course" placeholder="Such as B.E., Diploma, HSC" maxLength={80} {...p('qualification')} />
+              <Field label="Degree or course" placeholder="Such as B.E., B.Tech, M.E." maxLength={80} {...p('qualification')} />
               <Field label="Department or specialization" optional={!(i === 0 && needsBranch)} maxLength={120} {...p('specialization')} />
               <Field half label="From year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('fromYear')} />
               <Field half label="To year" inputMode="numeric" maxLength={4} placeholder="YYYY" {...p('toYear')} />

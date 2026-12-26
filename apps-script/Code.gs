@@ -11,14 +11,16 @@ const CONFIG = {
   MAX_EDUCATION: 10,
   MAX_EXPERIENCE: 10,
   MAX_PURPOSE: 50, // characters
+  MAX_SKILLS: 10,
+  MAX_ABOUT: 100, // characters in the introduction, and in skills
   MAX_LOOKUPS_PER_DAY: 900, // Google allows about 1,000 address lookups a day on a free account
   MAX_PER_DAY: 500, // safety limit against spam floods
   TIMEZONE: 'Asia/Kolkata',
 };
 
 const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
-const QUALIFICATIONS = ['10th / SSLC', '12th / HSC', 'ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate', 'Other'];
-const NEEDS_DEGREE = ['ITI', 'Diploma', "Bachelor's degree", "Master's degree", 'Doctorate'];
+const QUALIFICATIONS = ["Bachelor's degree", "Master's degree", 'Other'];
+const NEEDS_DEGREE = ["Bachelor's degree", "Master's degree"];
 const YES_NO = ['Yes', 'No'];
 const LOCATION_CHECKS = ['Matched', 'Different', 'PIN code matched', 'Not checked'];
 const CANDIDATE_TYPES = ['Fresher', 'Experienced'];
@@ -71,7 +73,7 @@ function setup() {
     'GET-001', 'Open', 'Graduate Engineering Trainees (GETs)', '', 'Chennimalai, Erode', 'Full time', '', 'Fresher', '2026-12-26', '',
     'Learn how our civil, mining, manufacturing and construction teams work, and take on real tasks with guidance. You will work beside experienced engineers on the campus.',
     ['Support daily work in mining, manufacturing and construction', 'Check the quality of materials and finished products', 'Measure, record and report civil work on site', 'Follow site safety rules and report hazards'].join('\n'),
-    ['A diploma or degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'].join('\n'),
+    ['A bachelor\'s or master\'s degree in any stream', 'Interest in site work and a willingness to learn', 'Basic computer skills'].join('\n'),
     'A project or internship in civil, mining, manufacturing or construction',
   ]]);
   props.setProperties({ SHEET_ID: ss.getId(), FOLDER_ID: folder.getId() });
@@ -395,9 +397,10 @@ function validate_(b) {
   d.locationCheck = LOCATION_CHECKS.indexOf(b.locationCheck) >= 0 ? b.locationCheck : 'Not checked';
   d.relocate = oneOf('relocate', YES_NO);
 
-  d.introduction = text('introduction', 1000, true);
+  d.introduction = text('introduction', CONFIG.MAX_ABOUT, true);
   if (!errors.introduction && d.introduction.length < 30) errors.introduction = 'Write at least 30 characters.';
-  d.skills = text('skills', 500, true);
+  d.skills = text('skills', CONFIG.MAX_ABOUT, true);
+  if (!errors.skills && d.skills.split(/[,;\n]/).filter(function (s) { return s.trim(); }).length > CONFIG.MAX_SKILLS) errors.skills = 'Enter up to ' + CONFIG.MAX_SKILLS + ' skills.';
   d.purpose = text('purpose', CONFIG.MAX_PURPOSE, true);
   d.candidateType = oneOf('candidateType', CANDIDATE_TYPES);
   d.experienceYears = '0';

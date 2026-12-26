@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { samePlace, compareAddress, compareDistance, closestPins, addressFromPin, checkPin } from '../src/lib/matchPlace.js'
+import { samePlace, compareAddress, compareDistance, closestPins, addressFromPin, matchPlaces, otherNames, checkPin } from '../src/lib/matchPlace.js'
 import { loadBackend } from './gas-mock.mjs'
 
 test('spelling variations of one place are the same', () => {
@@ -54,4 +54,10 @@ test('a new PIN code replaces the places of the old one, and keeps what fits', (
   assert.deepEqual(addressFromPin(old, '638051', list, old), { state: 'Tamil Nadu', currentCity: 'Erode', town: 'Chennimalai', area: '' })
   assert.deepEqual(addressFromPin({ currentCity: 'Erodu', town: 'Chenimalai', area: 'My Village', state: 'Kerala' }, '638051', list), { state: 'Tamil Nadu' })
   assert.deepEqual(addressFromPin({ currentCity: '', town: '', area: '', state: '' }, '638701', list), { state: 'Tamil Nadu', currentCity: 'Tiruppur', town: 'Kangayam' })
+})
+
+test('the place search finds towns and villages, also with other spellings', () => {
+  const search = (text) => { const names = otherNames(text); return matchPlaces(names, [...new Set(names.map((n) => n[0]))].map((c) => JSON.parse(fs.readFileSync(new URL(`../src/data/places/${c}.json`, import.meta.url))))) }
+  for (const [text, pin] of [['chenni', '638051'], ['Chenimalai', '638051'], ['kangeyam', '638701'], ['trichy', '620001'], ['perunthurai', '638052'], ['basuvapatti', '638051'], ['Erode', '638001'], ['vashi', '400703']]) assert.ok(search(text).some((p) => p.pin === pin), `${text}: ${search(text).map((p) => p.name + p.pin)}`)
+  assert.deepEqual(search('zzzzq'), [])
 })

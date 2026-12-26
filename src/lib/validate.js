@@ -1,4 +1,4 @@
-import { GENDERS, CANDIDATE_TYPES, MAX_PURPOSE, YES_NO, STATES, JOIN_BY, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
+import { GENDERS, CANDIDATE_TYPES, MAX_PURPOSE, MAX_SKILLS, MAX_ABOUT, countSkills, YES_NO, STATES, JOIN_BY, QUALIFICATIONS, NEEDS_DEGREE, DEPARTMENTS, MIN_AGE, MAX_FILE_BYTES } from '../config.js'
 
 const NAME = /^(?=.*\p{L})[\p{L}\p{M} .'’-]+$/u
 const REQUIRED = 'This field is required.'
@@ -48,6 +48,8 @@ export function validate(f, file) {
 
   need('introduction', 'skills', 'purpose')
   if (!e.purpose && f.purpose.trim().length > MAX_PURPOSE) e.purpose = `Use ${MAX_PURPOSE} characters or fewer.`
+  for (const n of ['introduction', 'skills']) if (!e[n] && f[n].trim().length > MAX_ABOUT) e[n] = `Use ${MAX_ABOUT} characters or fewer.`
+  if (!e.skills && countSkills(f.skills) > MAX_SKILLS) e.skills = `Enter up to ${MAX_SKILLS} skills.`
   if (!e.introduction && f.introduction.trim().length < 30) e.introduction = 'Write at least 30 characters.'
   pick('candidateType', CANDIDATE_TYPES)
   const birthYear = e.dob ? 0 : +f.dob.slice(0, 4)
