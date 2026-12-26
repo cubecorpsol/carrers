@@ -1,4 +1,4 @@
-# student_reg: KIPI careers and candidate registration
+# : KIPI careers and candidate registration
 
 Company careers site for Kannan Infra Projects (KIPIPL), with current openings, a page for each job, and an application form at the end of the start page (`/#register`).
 
