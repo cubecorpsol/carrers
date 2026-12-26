@@ -36,9 +36,11 @@ export async function registerCandidate(form, file, submissionId, captchaToken) 
     })
     const out = await res.json()
     if (out.ok) return out
-    return fail(MESSAGES[out.code] || 'Your registration was not saved. Wait a moment, then submit again.', { fields: out.fields })
-  } catch {
-    return fail('We could not confirm your registration. Check your connection, then press Submit again. You will not be registered twice.')
+    return fail(MESSAGES[out.code] || `Your registration was not saved. Wait a moment, then submit again. (Error: ${out.code || 'UNKNOWN'})`, { fields: out.fields })
+  } catch (err) {
+    // ADDRESS: something answered, but not our backend (wrong URL, or access is not "Anyone"). BLOCKED: no answer at all.
+    const why = err.name === 'AbortError' ? 'TIMEOUT' : err instanceof SyntaxError ? 'ADDRESS' : 'BLOCKED'
+    return fail(`We could not confirm your registration. Check your connection, then press Submit again. You will not be registered twice. (Error: ${why})`)
   } finally {
     clearTimeout(timer)
   }

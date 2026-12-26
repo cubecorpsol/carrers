@@ -17,5 +17,8 @@ export const MIN_AGE = 18
 export const MAX_EDUCATION = 10
 export const MAX_FILE_BYTES = 5 * 1024 * 1024
 
-export const API_URL = import.meta.env?.VITE_API_URL || ''
+// The live Google backend. It is public by design: the browser has to call it. VITE_API_URL replaces it, and "off" disconnects the site.
+const LIVE_API = 'https://script.google.com/macros/s/AKfycbyUUwrbU8fXDp6qsyzov0rndt7SbJCEUU12vsfck_0h4VBe4LgDOigh2czjZX7ovOuu-A/exec'
+const chosen = (import.meta.env?.VITE_API_URL || '').trim() || LIVE_API
+export const API_URL = chosen === 'off' ? '' : chosen
 export const TURNSTILE_SITE_KEY = import.meta.env?.VITE_TURNSTILE_SITE_KEY || ''

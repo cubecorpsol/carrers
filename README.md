@@ -1,4 +1,4 @@
-# : KIPI careers and candidate registration
+# student_reg: KIPI careers and candidate registration
 
 Company careers site for Kannan Infra Projects (KIPIPL), with current openings, a page for each job, and an application form at the end of the start page (`/#register`).
 
@@ -17,6 +17,10 @@ Use a company Google account, not a personal one. That account owns all candidat
 "Anyone" lets candidates submit the form. It does not give access to the spreadsheet or the resumes. If "Anyone" is missing, your Google Workspace admin has restricted it.
 
 When you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version. This keeps the same URL.
+
+### When applications are not saved
+
+In the Apps Script editor choose `testSave` and press Run. The log says whether saving works, or shows the exact error. It removes its own test entry. The website also shows an error code: `SERVER` (Apps Script failed: run `testSave`), `ADDRESS` (wrong `VITE_API_URL`, or access is not Anyone), `BLOCKED` (an ad blocker or no connection) or `TIMEOUT`.
 
 ### Open the applications in Excel
 
@@ -46,7 +50,7 @@ To see it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 ## 5. Publish on Vercel
 
 1. Push this folder to a private GitHub repository and import it in Vercel (framework: Vite).
-2. Add `VITE_API_URL` (and the Turnstile site key) under Environment Variables, then deploy. Redeploy after changing either.
+2. The backend URL is in `src/config.js`. `VITE_API_URL` is only needed to use another one. Add it (and the Turnstile site key) under Environment Variables, and redeploy after changing either.
 3. In Settings > Domains add `careers.kipipl.com`. Vercel shows a CNAME record. Add it where the kipipl.com DNS is managed.
 
 ## 6. Check before sharing the link

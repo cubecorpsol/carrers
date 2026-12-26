@@ -10,7 +10,7 @@ export function loadBackend() {
       name, rows: [], max: 3, cols: 26,
       setName(n) { delete sheets[s.name]; s.name = n; sheets[n] = s; return s },
       setFrozenRows() {}, getLastRow: () => s.rows.length, getMaxRows: () => s.max,
-      getMaxColumns: () => s.cols, insertColumnsAfter(_, n) { s.cols += n }, insertRowsAfter(_, n) { s.max += n }, deleteRows(a, n) { s.rows.splice(a - 1, n) },
+      getMaxColumns: () => s.cols, insertColumnsAfter(_, n) { s.cols += n }, getLastColumn: () => Math.max(0, ...s.rows.map((r) => r.length)), insertRowsAfter(_, n) { s.max += n }, deleteRows(a, n) { s.rows.splice(a - 1, n) },
       getRange(r, c, h, w) {
         if (r + h - 1 > s.max || c + w - 1 > s.cols) throw new Error('Range is outside the sheet')
         const range = {
@@ -39,7 +39,7 @@ export function loadBackend() {
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { create: () => { makeSheet('Sheet1'); return ss }, openById: () => ss, flush() {} },
-    DriveApp: { createFolder: () => folder, getFolderById: () => folder },
+    DriveApp: { createFolder: () => folder, getFolderById: () => folder, getFileById: (id) => files.find((f) => f.id === id) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this } }) },
     Maps: { newGeocoder: () => { const g = { setRegion: () => g, setLanguage: () => g, reverseGeocode: (lat) => {
       ctx.lookups = (ctx.lookups || 0) + 1
@@ -51,6 +51,7 @@ export function loadBackend() {
     } }; return g } },
     UrlFetchApp: { fetch: (_, o) => ({ getContentText: () => JSON.stringify({ success: o.payload.response === 'good' }) }) },
     Utilities: {
+      getUuid: () => crypto.randomUUID(), base64Encode: (b) => Buffer.from(Uint8Array.from(b)).toString('base64'),
       base64Decode: (s) => { if (!/^[A-Za-z0-9+/=]+$/.test(s)) throw new Error('bad'); return [...new Int8Array(Buffer.from(s, 'base64'))] },
       newBlob: (bytes, type, name) => ({ bytes, type, name }),
       formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(d); return f.length === 10 ? s.slice(0, 10) : s },

@@ -202,3 +202,17 @@ test('setup shows the Excel link, and running it again changes nothing', () => {
   assert.ok(log.includes('Download as Excel: https://docs.google.com/spreadsheets/d/SHEET/export?format=xlsx'))
   assert.equal(b.sheets.Candidates.rows.length, 2)
 })
+
+test('testSave saves, reports and cleans up, and shows the reason when it fails', () => {
+  const b = loadBackend(), log = []
+  b.post(good())
+  b.ctx.console.log = (t) => log.push(t)
+  b.ctx.testSave()
+  assert.ok(log.some((t) => t.startsWith('SAVING WORKS')))
+  assert.equal(b.sheets.Candidates.rows.length, 2); assert.equal(b.sheets.Education.rows.length, 3); assert.equal(b.files.at(-1).trashed, true); assert.equal(b.files[0].trashed, false)
+  b.failOn.sheet = 'Candidates'
+  assert.throws(() => b.ctx.testSave(), /Simulated sheet failure/)
+  b.failOn.sheet = null; b.props.set('TURNSTILE_SECRET', 'x'); log.length = 0
+  b.ctx.testSave()
+  assert.ok(log.some((t) => t.includes('CAPTCHA')))
+})

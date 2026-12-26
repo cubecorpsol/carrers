@@ -88,6 +88,41 @@ function logLinks_(ss, folder) {
   console.log('Resume folder: ' + folder.getUrl());
 }
 
+/**
+ * Run this from the editor when applications are not saved. It saves a made-up application the same way as the website,
+ * shows the result or the exact error, and then removes the made-up rows and file.
+ */
+function testSave() {
+  const unique = String(new Date().getTime());
+  const bytes = [0x25, 0x50, 0x44, 0x46];
+  while (bytes.length < 2000) bytes.push(65);
+  const secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (secret) console.log('Note: TURNSTILE_SECRET is set, so every application needs the security check. If the website has no VITE_TURNSTILE_SITE_KEY, delete TURNSTILE_SECRET.');
+  const out = register_({
+    submissionId: Utilities.getUuid(), firstName: 'Test', lastName: 'Entry', fatherName: 'Test', dob: '2000-01-01', gender: GENDERS[0],
+    mobile: '9' + unique.slice(-9), email: 'test' + unique + '@example.com', currentCity: 'Erode', street: '1 Test Street', area: 'Erode', town: 'Erode', state: 'Tamil Nadu', pin: '638001', relocate: 'Yes',
+    introduction: 'This is a test entry and can be deleted.', skills: 'Testing', purpose: 'Test', candidateType: 'Fresher', highestQualification: "Bachelor's degree", isStudent: 'No', gradYear: '',
+    education: [{ institution: 'Test', qualification: 'B.E.', specialization: 'Test', fromYear: '2018', toYear: '2022', score: '80', scoreType: 'Percentage' }],
+    jobId: '', department: DEPARTMENTS[0], siteWork: 'Yes', joinBy: JOIN_BY[0], consent: true, resume: { name: 'test.pdf', data: Utilities.base64Encode(bytes) },
+  });
+  if (!out.ok) {
+    console.log('NOT SAVED. Reason: ' + JSON.stringify(out));
+    return;
+  }
+  const ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  ['Education', 'Candidates'].forEach(function (name) {
+    const sheet = ss.getSheetByName(name);
+    const last = sheet.getLastRow();
+    const row = sheet.getRange(last, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (row[0] !== out.candidateId) return;
+    if (name === 'Candidates') DriveApp.getFileById(row[CANDIDATE_HEADERS.indexOf('Resume File ID')]).setTrashed(true);
+    sheet.deleteRows(last, 1);
+  });
+  console.log('SAVING WORKS. The test entry ' + out.candidateId + ' was saved and removed again.');
+  console.log('If the website still does not save, deploy this code as a new version and check VITE_API_URL.');
+  logLinks_(ss, DriveApp.getFolderById(prop_('FOLDER_ID')));
+}
+
 /* ---------- web app ---------- */
 
 function doGet() {
