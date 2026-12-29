@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Home from './Home.jsx'
 import { JobsPage, JobPage } from './Jobs.jsx'
 import { Mark } from './art/Scenes.jsx'
 import { useJobs } from './lib/jobs.js'
 import { CONTACT } from './content.js'
 
+const Admin = lazy(() => import('./Admin.jsx')) // loaded only when it is opened
 const LINKS = [['about', 'About'], ['deliver', 'What we deliver'], ['process', 'How it works'], ['why', 'Why join'], ['job', 'Job description']]
 const TOP = LINKS.filter(([id]) => ['about', 'process', 'why'].includes(id)) // the bar at the top; the footer shows all
 const read = () => window.location.hash.slice(1)
@@ -28,6 +29,7 @@ export default function App() {
     else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [hash, page])
 
+  if (hash === 'admin') return <Suspense fallback={null}><Admin /></Suspense>
   return (
     <>
       <div className="scrolled" aria-hidden="true" />

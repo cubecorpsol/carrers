@@ -15,6 +15,9 @@ const CONFIG = {
   MAX_ABOUT: 100, // characters in the introduction, and in skills
   MAX_LOOKUPS_PER_DAY: 900, // Google allows about 1,000 address lookups a day on a free account
   MAX_PER_DAY: 500, // safety limit against spam floods
+  MAX_LOGIN_TRIES: 8, // wrong admin logins before a pause
+  LOCK_SECONDS: 900,
+  SESSION_SECONDS: 3600, // admin is logged out after this long without use
   TIMEZONE: 'Asia/Kolkata',
 };
 
@@ -141,12 +144,120 @@ function doPost(e) {
     let body;
     try { body = JSON.parse(raw); } catch (err) { return json_({ ok: false, code: 'BAD_REQUEST' }); }
     if (!body || typeof body !== 'object') return json_({ ok: false, code: 'BAD_REQUEST' });
+    if (/^admin/.test(String(body.action || ''))) return json_(admin_(body));
     return json_(body.action === 'locate' ? locate_(body) : register_(body));
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     return json_({ ok: false, code: 'SERVER' });
   }
 }
+
+/* ---------- admin page ---------- */
+
+/*
+ * The login is set in Project Settings > Script properties, never in this file or on the website:
+ *   ADMIN_PASSWORD  the password. The first login replaces it with a scrambled copy and deletes it.
+ *   ADMIN_ID        the user name (optional, "admin" when it is missing).
+ * To change the password, add ADMIN_PASSWORD again. That also logs everybody out.
+ */
+function admin_(body) {
+  if (body.action === 'adminLogin') return adminLogin_(body);
+  const key = adminSession_(body.token);
+  if (!key) return { ok: false, code: 'LOGIN' };
+  if (body.action === 'adminLogout') {
+    CacheService.getScriptCache().remove(key);
+    return { ok: true };
+  }
+  if (body.action === 'adminData') return adminData_();
+  if (body.action === 'adminResume') return adminResume_(body);
+  return { ok: false, code: 'BAD_REQUEST' };
+}
+
+function hash_(text, salt) {
+  return Utilities.base64Encode(Utilities.computeHmacSha256Signature(text, salt));
+}
+
+/** The scrambled password, or null when no password has been set. Call inside the lock. */
+function adminSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  const fresh = props.getProperty('ADMIN_PASSWORD');
+  if (fresh) {
+    const salt = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash_(fresh, salt) });
+    props.deleteProperty('ADMIN_PASSWORD');
+  }
+  const hash = props.getProperty('ADMIN_HASH');
+  return hash ? { hash: hash, salt: props.getProperty('ADMIN_SALT'), id: props.getProperty('ADMIN_ID') || 'admin' } : null;
+}
+
+function adminLogin_(body) {
+  const cache = CacheService.getScriptCache();
+  const id = String(body.id || '').trim().slice(0, 100);
+  const password = String(body.password || '').slice(0, 200);
+  return withLock_(function () {
+    const secret = adminSecret_();
+    if (!secret) return { ok: false, code: 'ADMIN_OFF' };
+    const tries = Number(cache.get('adm_tries') || 0);
+    if (tries >= CONFIG.MAX_LOGIN_TRIES) return { ok: false, code: 'LOCKED' };
+    // Scrambled values are compared, so the time taken says nothing about the password.
+    const right = hash_(password, secret.salt) === secret.hash && hash_(id.toLowerCase(), secret.salt) === hash_(secret.id.toLowerCase(), secret.salt);
+    if (!right) {
+      cache.put('adm_tries', String(tries + 1), CONFIG.LOCK_SECONDS);
+      console.warn('Admin login failed, try ' + (tries + 1));
+      return { ok: false, code: 'WRONG' };
+    }
+    cache.remove('adm_tries');
+    const token = Utilities.getUuid() + Utilities.getUuid();
+    cache.put('adm_' + hash_(token, secret.salt), secret.hash, CONFIG.SESSION_SECONDS);
+    return { ok: true, token: token };
+  });
+}
+
+/** Returns the session's key and keeps it alive, or null. A session ends after an hour without use. */
+function adminSession_(token) {
+  if (typeof token !== 'string' || token.length !== 72) return null;
+  const props = PropertiesService.getScriptProperties();
+  const hash = props.getProperty('ADMIN_HASH');
+  if (!hash || props.getProperty('ADMIN_PASSWORD')) return null;
+  const cache = CacheService.getScriptCache();
+  const key = 'adm_' + hash_(token, props.getProperty('ADMIN_SALT'));
+  if (cache.get(key) !== hash) return null;
+  cache.put(key, hash, CONFIG.SESSION_SECONDS);
+  return key;
+}
+
+function adminData_() {
+  const ss = SpreadsheetApp.openById(prop_('SHEET_ID'));
+  const out = { ok: true };
+  ['Candidates', 'Education', 'Experience', 'Jobs'].forEach(function (name) {
+    const sheet = ss.getSheetByName(name);
+    const last = sheet.getLastRow();
+    const rows = last ? sheet.getRange(1, 1, last, sheet.getLastColumn()).getValues().map(function (r) { return r.map(cellText_); }) : [[]];
+    out[name.toLowerCase()] = { headers: rows[0], rows: rows.slice(1).filter(function (r) { return r[0]; }) };
+  });
+  return out;
+}
+
+/** Only a file that belongs to a candidate in the spreadsheet can be read, not other files in the Drive. */
+function adminResume_(body) {
+  const sheet = SpreadsheetApp.openById(prop_('SHEET_ID')).getSheetByName('Candidates');
+  const last = sheet.getLastRow();
+  const rows = last > 1 ? sheet.getRange(1, 1, last, sheet.getLastColumn()).getValues() : [[]];
+  const column = rows[0].indexOf('Resume File ID');
+  const row = rows.slice(1).filter(function (r) { return r[0] && r[0] === body.candidateId; })[0];
+  if (!row || column < 0 || !row[column]) return { ok: false, code: 'NOT_FOUND' };
+  let file;
+  try { file = DriveApp.getFileById(row[column]); } catch (err) { return { ok: false, code: 'NOT_FOUND' }; }
+  if (file.isTrashed()) return { ok: false, code: 'NOT_FOUND' };
+  return { ok: true, name: file.getName(), data: Utilities.base64Encode(file.getBlob().getBytes()) };
+}
+
+function cellText_(v) {
+  if (v && typeof v.getTime === 'function') return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  return String(v === null || v === undefined ? '' : v).trim();
+}
+
+/* ---------- address lookup ---------- */
 
 /** Turns a position into an address with Google Maps. Nothing is written to the spreadsheet. */
 function locate_(body) {

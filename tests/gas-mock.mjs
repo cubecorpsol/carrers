@@ -1,6 +1,7 @@
 // Minimal stand-ins for Google's services, so Code.gs can run on this computer.
 import fs from 'node:fs'
 import vm from 'node:vm'
+import { createHmac } from 'node:crypto'
 
 export function loadBackend() {
   const props = new Map(), cache = new Map(), files = [], sheets = {}
@@ -30,11 +31,11 @@ export function loadBackend() {
   const ss = { getSheets: () => [sheets.Sheet1], insertSheet: makeSheet, getSheetByName: (n) => sheets[n], getId: () => 'SHEET', getUrl: () => 'https://sheet' }
   const folder = {
     getId: () => 'FOLDER', getUrl: () => 'https://folder',
-    createFile(blob) { const f = { ...blob, id: `FILE${files.length + 1}`, trashed: false, getId: () => f.id, getUrl: () => `https://drive/${f.id}`, setTrashed(v) { f.trashed = v } }; files.push(f); return f },
+    createFile(blob) { const f = { ...blob, id: `FILE${files.length + 1}`, trashed: false, getId: () => f.id, getUrl: () => `https://drive/${f.id}`, setTrashed(v) { f.trashed = v }, isTrashed: () => f.trashed, getName: () => f.name, getBlob: () => ({ getBytes: () => f.bytes }) }; files.push(f); return f },
   }
-  const store = { getProperty: (k) => props.get(k) ?? null, setProperties: (o) => Object.entries(o).forEach(([k, v]) => props.set(k, v)) }
+  const store = { getProperty: (k) => props.get(k) ?? null, deleteProperty: (k) => props.delete(k), setProperties: (o) => Object.entries(o).forEach(([k, v]) => props.set(k, v)) }
   const ctx = vm.createContext({
-    console: { log() {}, error() {} },
+    console: { log() {}, error() {}, warn() {} },
     PropertiesService: { getScriptProperties: () => store },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -51,7 +52,7 @@ export function loadBackend() {
     } }; return g } },
     UrlFetchApp: { fetch: (_, o) => ({ getContentText: () => JSON.stringify({ success: o.payload.response === 'good' }) }) },
     Utilities: {
-      getUuid: () => crypto.randomUUID(), base64Encode: (b) => Buffer.from(Uint8Array.from(b)).toString('base64'),
+      getUuid: () => crypto.randomUUID(), computeHmacSha256Signature: (t, k) => [...new Int8Array(createHmac('sha256', k).update(t).digest())], base64Encode: (b) => Buffer.from(Uint8Array.from(b)).toString('base64'),
       base64Decode: (s) => { if (!/^[A-Za-z0-9+/=]+$/.test(s)) throw new Error('bad'); return [...new Int8Array(Buffer.from(s, 'base64'))] },
       newBlob: (bytes, type, name) => ({ bytes, type, name }),
       formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(d); return f.length === 10 ? s.slice(0, 10) : s },

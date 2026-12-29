@@ -18,6 +18,16 @@ Use a company Google account, not a personal one. That account owns all candidat
 
 When you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version. This keeps the same URL.
 
+### Admin page
+
+`https://carrers.kipipl.com/admin` shows every application, with search, resume download and an Excel file.
+
+1. In Apps Script open Project Settings > Script properties and add `ADMIN_PASSWORD`. The user name is `admin`; add `ADMIN_ID` to use another one.
+2. Deploy `Code.gs` as a new version and log in once. The first login replaces the password with a scrambled copy and deletes `ADMIN_PASSWORD`.
+3. To change the password, add `ADMIN_PASSWORD` again. That also logs everybody out.
+
+Never put the password in this repository or in a `VITE_` variable: both can be read by others. Eight wrong tries pause the login for 15 minutes, for everybody. A login ends after one hour without use, or when the tab is closed.
+
 ### When applications are not saved
 
 In the Apps Script editor choose `testSave` and press Run. The log says whether saving works, or shows the exact error. It removes its own test entry. The website also shows an error code: `SERVER` (Apps Script failed: run `testSave`), `ADDRESS` (wrong `VITE_API_URL`, or access is not Anyone), `BLOCKED` (an ad blocker or no connection) or `TIMEOUT`.
